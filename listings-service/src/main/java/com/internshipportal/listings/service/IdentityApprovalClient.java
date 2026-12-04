@@ -13,11 +13,10 @@ public class IdentityApprovalClient {
     private final RestClient restClient;
 
     public IdentityApprovalClient(
-            RestClient.Builder builder,
             @Value("${portal.identity.base-url}") String baseUrl,
             @Value("${portal.identity.api-key}") String apiKey) {
 
-        this.restClient = builder
+        this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .defaultHeader("X-Listings-Api-Key", apiKey)
                 .build();
@@ -31,6 +30,7 @@ public class IdentityApprovalClient {
                     .body(ApprovalResponse.class);
 
             return response != null
+                    && response.userId() == userId
                     && "APPROVED".equals(response.recruiterApprovalStatus());
 
         } catch (Exception exception) {
