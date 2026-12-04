@@ -5,7 +5,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
@@ -28,28 +30,27 @@ public class IdentitySessionClient {
                     HttpStatus.UNAUTHORIZED, "Login required");
         }
 
+        AuthenticatedUser user;
         try {
-            AuthenticatedUser user = restClient.get()
+            user = restClient.get()
                     .uri("/api/auth/me")
                     .header(HttpHeaders.COOKIE, sessionCookie)
                     .retrieve()
                     .body(AuthenticatedUser.class);
-
-            if (user == null) {
-                throw new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Invalid session");
-            }
-
-            return user;
-
-        } catch (ResponseStatusException exception) {
-            throw exception;
-        } catch (Exception exception) {
+        } catch (HttpClientErrorException.Unauthorized exception) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid session");
+        } catch (RestClientException exception) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Unable to verify session with Identity Service",
                     exception);
         }
+
+        if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Identity Service returned no session details");
+        }
+        return user;
     }
 
     public record AuthenticatedUser(
