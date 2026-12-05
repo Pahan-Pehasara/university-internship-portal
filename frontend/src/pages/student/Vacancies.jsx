@@ -5,7 +5,7 @@ export default function Vacancies({ onApply }) {
   const [location, setLocation] = useState('')
   const [mode, setMode] = useState('')
   const [message, setMessage] = useState('')
-  const [response, setResponse] = useState({ query: null, data: [], error: '' })
+  const [response, setResponse] = useState(null)
 
   const params = new URLSearchParams()
   if (skill.trim()) params.set('skill', skill.trim())
@@ -13,8 +13,13 @@ export default function Vacancies({ onApply }) {
   if (mode) params.set('workMode', mode)
   const query = params.toString()
 
-  // Loading until the response matches the current filters
-  const loading = response.query !== query
+  // null means the latest request has not finished yet
+  const loading = response === null
+
+  function changeFilter(setValue, value) {
+    setValue(value)
+    setResponse(null)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -24,14 +29,14 @@ export default function Vacancies({ onApply }) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
       })
-      .then((data) => setResponse({ query, data, error: '' }))
+      .then((data) => setResponse({ data, error: '' }))
       .catch((err) => {
         if (err.name === 'AbortError') return
-        setResponse({ query, data: [], error: `Could not load vacancies (${err.message})` })
+        setResponse({ data: [], error: `Could not load vacancies (${err.message})` })
       })
 
     return () => controller.abort()
-  }, [query])
+  }, [skill, location, mode, query])
 
   function handleApply(v) {
     // API sends only ownerId, not a company name
@@ -48,9 +53,9 @@ export default function Vacancies({ onApply }) {
       {message && <p className="message">{message}</p>}
 
       <div className="filters">
-        <input placeholder="Skill" value={skill} onChange={(e) => setSkill(e.target.value)} />
-        <input placeholder="Location" value={location} onChange={(e) => setLocation(e.target.value)} />
-        <select value={mode} onChange={(e) => setMode(e.target.value)}>
+        <input placeholder="Skill" value={skill} onChange={(e) => changeFilter(setSkill, e.target.value)} />
+        <input placeholder="Location" value={location} onChange={(e) => changeFilter(setLocation, e.target.value)} />
+        <select value={mode} onChange={(e) => changeFilter(setMode, e.target.value)}>
           <option value="">All work modes</option>
           <option value="REMOTE">Remote</option>
           <option value="HYBRID">Hybrid</option>
