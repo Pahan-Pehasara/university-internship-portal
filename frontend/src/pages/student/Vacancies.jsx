@@ -5,48 +5,46 @@ export default function Vacancies({ onApply }) {
   const [location, setLocation] = useState('')
   const [mode, setMode] = useState('')
   const [message, setMessage] = useState('')
-  const [results, setResults] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [response, setResponse] = useState({ query: null, data: [], error: '' })
+
+  const params = new URLSearchParams()
+  if (skill.trim()) params.set('skill', skill.trim())
+  if (location.trim()) params.set('location', location.trim())
+  if (mode) params.set('workMode', mode)
+  const query = params.toString()
+
+  // Loading until the response matches the current filters
+  const loading = response.query !== query
 
   useEffect(() => {
     const controller = new AbortController()
-    const params = new URLSearchParams()
-    if (skill.trim()) params.set('skill', skill.trim())
-    if (location.trim()) params.set('location', location.trim())
-    if (mode) params.set('workMode', mode)
 
-    fetch(`/api/vacancies/search?${params}`, { signal: controller.signal })
+    fetch(`/api/vacancies/search?${query}`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
       })
-      .then((data) => {
-        setResults(data)
-        setError('')
-        setLoading(false)
-      })
+      .then((data) => setResponse({ query, data, error: '' }))
       .catch((err) => {
         if (err.name === 'AbortError') return
-        setResults([])
-        setError(`Could not load vacancies (${err.message})`)
-        setLoading(false)
+        setResponse({ query, data: [], error: `Could not load vacancies (${err.message})` })
       })
 
     return () => controller.abort()
-  }, [skill, location, mode])
+  }, [query])
 
   function handleApply(v) {
     // API sends only ownerId, not a company name
     const company = `Company #${v.ownerId}`
     setMessage(onApply({ ...v, company })
-      ? `Application submitted: ${v.title}`
-      : `Error: you have already applied for ${v.title}`)
+      ? `Demo only: ${v.title} was saved in this browser. It was NOT sent to the server.`
+      : `Demo only: you have already applied for ${v.title} in this session.`)
   }
 
   return (
     <>
       <h1>Vacancies</h1>
+      <p className="message">Demo only: applications are not submitted yet and are lost on refresh.</p>
       {message && <p className="message">{message}</p>}
 
       <div className="filters">
@@ -61,17 +59,17 @@ export default function Vacancies({ onApply }) {
       </div>
 
       {loading && <p>Loading...</p>}
-      {error && <p className="message">{error}</p>}
-      {!loading && !error && results.length === 0 && <p>No matching vacancies.</p>}
+      {!loading && response.error && <p className="message">{response.error}</p>}
+      {!loading && !response.error && response.data.length === 0 && <p>No matching vacancies.</p>}
 
-      {results.map((v) => (
+      {!loading && response.data.map((v) => (
         <div className="card" key={v.id}>
           <h3>{v.title}</h3>
           <p>Company #{v.ownerId} | {v.location} | {v.workMode}</p>
           <p>{v.description}</p>
           <p>Skills: {v.requiredSkills}</p>
           <p>Deadline: {v.applicationDeadline}</p>
-          <button onClick={() => handleApply(v)}>Apply</button>
+          <button onClick={() => handleApply(v)}>Apply (demo only)</button>
         </div>
       ))}
     </>
