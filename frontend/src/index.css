@@ -1,0 +1,52 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f5f6f8;
+  color: #1f2933;
+}
+
+nav {
+  display: flex;
+  gap: 20px;
+  padding: 14px 24px;
+  background: #1f3a5f;
+}
+
+nav a {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+nav a.active {
+  color: white;
+  font-weight: bold;
+}
+
+main {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+input,
+select {
+  padding: 8px;
+}
+
+.card {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 4px 16px;
+  margin-bottom: 12px;
+}
+button { padding: 8px 16px; margin: 0 8px 12px 0; cursor: pointer; }
+form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.message { background: #fff4ce; padding: 10px; border-radius: 6px; }
