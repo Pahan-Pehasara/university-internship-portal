@@ -1,0 +1,283 @@
+import React, { useEffect, useState } from 'react';
+
+const API_URL = 'http://localhost:8082/api/vacancies';
+
+const initialForm = {
+  title: '',
+  description: '',
+  requiredSkills: '',
+  location: '',
+  workMode: 'ONSITE',
+  applicationDeadline: ''
+};
+
+export default function Vacancies() {
+  const [vacancies, setVacancies] = useState([]);
+  const [form, setForm] = useState(initialForm);
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  async function apiRequest(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+      }
+    });
+
+    const text = await response.text();
+
+    let data = null;
+
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(
+          'Server returned an unexpected response. Check the backend URL.'
+        );
+      }
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data?.message ||
+        data?.detail ||
+        `Request failed (${response.status})`
+      );
+    }
+
+    return data;
+  }
+
+  function handleChange(e) {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+
+    setLoading(true);
+    setMessage('');
+    setError('');
+
+    try {
+      const createdVacancy = await apiRequest(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(form)
+      });
+
+      setVacancies(previous => [
+        createdVacancy,
+        ...previous
+      ]);
+
+      setForm(initialForm);
+
+      setMessage('Vacancy successfully saved as DRAFT.');
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function publishVacancy(id) {
+    setError('');
+    setMessage('');
+
+    try {
+      const updatedVacancy = await apiRequest(
+        `${API_URL}/${id}/publish`,
+        { method: 'POST' }
+      );
+
+      setVacancies(previous =>
+        previous.map(v =>
+          v.id === id ? updatedVacancy : v
+        )
+      );
+
+      setMessage('Vacancy published successfully.');
+
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function closeVacancy(id) {
+    setError('');
+    setMessage('');
+
+    try {
+      const updatedVacancy = await apiRequest(
+        `${API_URL}/${id}/close`,
+        { method: 'POST' }
+      );
+
+      setVacancies(previous =>
+        previous.map(v =>
+          v.id === id ? updatedVacancy : v
+        )
+      );
+
+      setMessage('Vacancy closed successfully.');
+
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div className="recruiter-vacancies">
+
+      <h1>Manage Vacancies</h1>
+
+      <p>
+        Create and manage your internship opportunities.
+      </p>
+
+      {message && (
+        <div className="message success">
+          {message}
+        </div>
+      )}
+
+      {error && (
+        <div className="message error">
+          {error}
+        </div>
+      )}
+
+      <h2>Create New Vacancy</h2>
+
+      <form onSubmit={handleSubmit}>
+
+        <input
+          name="title"
+          placeholder="Internship title"
+          value={form.title}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          name="requiredSkills"
+          placeholder="Required skills (e.g. Java, React, SQL)"
+          value={form.requiredSkills}
+          onChange={handleChange}
+          required
+        />
+
+        <input
+          name="location"
+          placeholder="Location"
+          value={form.location}
+          onChange={handleChange}
+          required
+        />
+
+        <label>Work Mode</label>
+
+        <select
+          name="workMode"
+          value={form.workMode}
+          onChange={handleChange}
+          required
+        >
+          <option value="ONSITE">On-site</option>
+          <option value="REMOTE">Remote</option>
+          <option value="HYBRID">Hybrid</option>
+        </select>
+
+        <textarea
+          name="description"
+          placeholder="Job description"
+          value={form.description}
+          onChange={handleChange}
+        />
+
+        <label>Application Deadline</label>
+
+        <input
+          type="date"
+          name="applicationDeadline"
+          value={form.applicationDeadline}
+          onChange={handleChange}
+          min={new Date().toISOString().split('T')[0]}
+          required
+        />
+
+        <button type="submit" disabled={loading}>
+          {loading ? 'Saving...' : 'Save Vacancy'}
+        </button>
+
+      </form>
+
+      <h2>Your Vacancies</h2>
+
+      {vacancies.length === 0 ? (
+
+        <p>No vacancies created in this session yet.</p>
+
+      ) : (
+
+        vacancies.map(vacancy => (
+
+          <div className="card" key={vacancy.id}>
+
+            <h3>{vacancy.title}</h3>
+
+            <p>
+              <strong>Skills:</strong> {vacancy.requiredSkills}
+            </p>
+
+            <p>
+              <strong>Location:</strong> {vacancy.location}
+            </p>
+
+            <p>
+              <strong>Work Mode:</strong> {vacancy.workMode}
+            </p>
+
+            <p>
+              <strong>Deadline:</strong> {vacancy.applicationDeadline}
+            </p>
+
+            <p>
+              <strong>Status:</strong> {vacancy.status}
+            </p>
+
+            {vacancy.status === 'DRAFT' && (
+              <button
+                onClick={() => publishVacancy(vacancy.id)}
+              >
+                Publish Vacancy
+              </button>
+            )}
+
+            {vacancy.status === 'PUBLISHED' && (
+              <button
+                onClick={() => closeVacancy(vacancy.id)}
+              >
+                Close Vacancy
+              </button>
+            )}
+
+          </div>
+
+        ))
+
+      )}
+
+    </div>
+  );
+}

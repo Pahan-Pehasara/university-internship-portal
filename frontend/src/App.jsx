@@ -4,6 +4,8 @@ import Vacancies from './pages/student/Vacancies'
 import Applications from './pages/student/Applications'
 import Offers from './pages/student/Offers'
 import Profile from './pages/student/Profile'
+import Dashboard from './pages/recruiter/Dashboard';
+import RecruiterVacancies from './pages/recruiter/Vacancies';
 
 export default function App() {
   const [applications, setApplications] = useState([
@@ -35,7 +37,9 @@ export default function App() {
           <Route path="/student/applications" element={<Applications applications={applications} />} />
           <Route path="/student/offers" element={<Offers applications={applications} onRespond={respond} />} />
           <Route path="/student/profile" element={<Profile profile={profile} onSave={setProfile} />} />
-          <Route path="*" element={<Navigate to="/student/vacancies" replace />} />
+          <Route path="/recruiter/dashboard" element={<Dashboard />} />
+          <Route path="/recruiter/vacancies" element={<RecruiterVacancies />} />
+          <Route path="*" element={<Navigate to="/recruiter/dashboard" replace />} />
         </Routes>
       </main>
     </BrowserRouter>
