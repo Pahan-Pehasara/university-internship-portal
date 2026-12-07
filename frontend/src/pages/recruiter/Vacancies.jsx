@@ -16,7 +16,9 @@ export default function Vacancies() {
   const [form, setForm] = useState(initialForm);
 
   const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState({});
   const [editingId, setEditingId] = useState(null);
+
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -38,7 +40,7 @@ export default function Vacancies() {
         data = JSON.parse(text);
       } catch {
         throw new Error(
-          'Server returned an unexpected response.'
+          'Server returned an unexpected response. Check the backend URL.'
         );
       }
     }
@@ -139,8 +141,15 @@ export default function Vacancies() {
   }
 
   async function publishVacancy(id) {
+    if (actionLoading[id]) return;
+
     setError('');
     setMessage('');
+
+    setActionLoading(previous => ({
+      ...previous,
+      [id]: 'publish'
+    }));
 
     try {
       const updatedVacancy = await apiRequest(
@@ -158,12 +167,25 @@ export default function Vacancies() {
 
     } catch (err) {
       setError(err.message);
+    } finally {
+      setActionLoading(previous => {
+        const updated = { ...previous };
+        delete updated[id];
+        return updated;
+      });
     }
   }
 
   async function closeVacancy(id) {
+    if (actionLoading[id]) return;
+
     setError('');
     setMessage('');
+
+    setActionLoading(previous => ({
+      ...previous,
+      [id]: 'close'
+    }));
 
     try {
       const updatedVacancy = await apiRequest(
@@ -181,6 +203,12 @@ export default function Vacancies() {
 
     } catch (err) {
       setError(err.message);
+    } finally {
+      setActionLoading(previous => {
+        const updated = { ...previous };
+        delete updated[id];
+        return updated;
+      });
     }
   }
 
@@ -328,6 +356,7 @@ export default function Vacancies() {
                 <button
                   type="button"
                   onClick={() => startEditing(vacancy)}
+                  disabled={!!actionLoading[vacancy.id]}
                 >
                   Edit Vacancy
                 </button>
@@ -335,8 +364,11 @@ export default function Vacancies() {
                 <button
                   type="button"
                   onClick={() => publishVacancy(vacancy.id)}
+                  disabled={!!actionLoading[vacancy.id]}
                 >
-                  Publish Vacancy
+                  {actionLoading[vacancy.id] === 'publish'
+                    ? 'Publishing...'
+                    : 'Publish Vacancy'}
                 </button>
               </>
             )}
@@ -345,8 +377,11 @@ export default function Vacancies() {
               <button
                 type="button"
                 onClick={() => closeVacancy(vacancy.id)}
+                disabled={!!actionLoading[vacancy.id]}
               >
-                Close Vacancy
+                {actionLoading[vacancy.id] === 'close'
+                  ? 'Closing...'
+                  : 'Close Vacancy'}
               </button>
             )}
 
