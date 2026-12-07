@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 const API_URL = 'http://localhost:8082/api/vacancies';
 
@@ -16,6 +16,7 @@ export default function Vacancies() {
   const [form, setForm] = useState(initialForm);
 
   const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -30,7 +31,6 @@ export default function Vacancies() {
     });
 
     const text = await response.text();
-
     let data = null;
 
     if (text) {
@@ -38,7 +38,7 @@ export default function Vacancies() {
         data = JSON.parse(text);
       } catch {
         throw new Error(
-          'Server returned an unexpected response. Check the backend URL.'
+          'Server returned an unexpected response.'
         );
       }
     }
@@ -69,25 +69,73 @@ export default function Vacancies() {
     setError('');
 
     try {
-      const createdVacancy = await apiRequest(API_URL, {
-        method: 'POST',
-        body: JSON.stringify(form)
-      });
+      if (editingId !== null) {
+        const updatedVacancy = await apiRequest(
+          `${API_URL}/${editingId}`,
+          {
+            method: 'PUT',
+            body: JSON.stringify(form)
+          }
+        );
 
-      setVacancies(previous => [
-        createdVacancy,
-        ...previous
-      ]);
+        setVacancies(previous =>
+          previous.map(v =>
+            v.id === editingId ? updatedVacancy : v
+          )
+        );
+
+        setMessage('Vacancy updated successfully.');
+        setEditingId(null);
+
+      } else {
+        const createdVacancy = await apiRequest(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(form)
+        });
+
+        setVacancies(previous => [
+          createdVacancy,
+          ...previous
+        ]);
+
+        setMessage('Vacancy successfully saved as DRAFT.');
+      }
 
       setForm(initialForm);
-
-      setMessage('Vacancy successfully saved as DRAFT.');
 
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  }
+
+  function startEditing(vacancy) {
+    setEditingId(vacancy.id);
+
+    setForm({
+      title: vacancy.title || '',
+      description: vacancy.description || '',
+      requiredSkills: vacancy.requiredSkills || '',
+      location: vacancy.location || '',
+      workMode: vacancy.workMode || 'ONSITE',
+      applicationDeadline: vacancy.applicationDeadline || ''
+    });
+
+    setMessage('');
+    setError('');
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  }
+
+  function cancelEditing() {
+    setEditingId(null);
+    setForm(initialForm);
+    setMessage('');
+    setError('');
   }
 
   async function publishVacancy(id) {
@@ -157,7 +205,11 @@ export default function Vacancies() {
         </div>
       )}
 
-      <h2>Create New Vacancy</h2>
+      <h2>
+        {editingId !== null
+          ? 'Edit Vacancy'
+          : 'Create New Vacancy'}
+      </h2>
 
       <form onSubmit={handleSubmit}>
 
@@ -203,6 +255,7 @@ export default function Vacancies() {
           placeholder="Job description"
           value={form.description}
           onChange={handleChange}
+          required
         />
 
         <label>Application Deadline</label>
@@ -217,8 +270,22 @@ export default function Vacancies() {
         />
 
         <button type="submit" disabled={loading}>
-          {loading ? 'Saving...' : 'Save Vacancy'}
+          {loading
+            ? 'Saving...'
+            : editingId !== null
+              ? 'Update Vacancy'
+              : 'Save Vacancy'}
         </button>
+
+        {editingId !== null && (
+          <button
+            type="button"
+            onClick={cancelEditing}
+            disabled={loading}
+          >
+            Cancel Edit
+          </button>
+        )}
 
       </form>
 
@@ -257,15 +324,26 @@ export default function Vacancies() {
             </p>
 
             {vacancy.status === 'DRAFT' && (
-              <button
-                onClick={() => publishVacancy(vacancy.id)}
-              >
-                Publish Vacancy
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => startEditing(vacancy)}
+                >
+                  Edit Vacancy
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => publishVacancy(vacancy.id)}
+                >
+                  Publish Vacancy
+                </button>
+              </>
             )}
 
             {vacancy.status === 'PUBLISHED' && (
               <button
+                type="button"
                 onClick={() => closeVacancy(vacancy.id)}
               >
                 Close Vacancy
