@@ -19,6 +19,8 @@ export default function Vacancies() {
   const [actionLoading, setActionLoading] = useState({});
   const [editingId, setEditingId] = useState(null);
 
+  const [approvalStatus, setApprovalStatus] = useState('UNKNOWN');
+
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -46,11 +48,14 @@ export default function Vacancies() {
     }
 
     if (!response.ok) {
-      throw new Error(
+      const err = new Error(
         data?.message ||
         data?.detail ||
         `Request failed (${response.status})`
       );
+
+      err.status = response.status;
+      throw err;
     }
 
     return data;
@@ -163,10 +168,20 @@ export default function Vacancies() {
         )
       );
 
+      setApprovalStatus('APPROVED');
       setMessage('Vacancy published successfully.');
 
     } catch (err) {
-      setError(err.message);
+      if (err.status === 403) {
+        setApprovalStatus('PENDING');
+
+        setError(
+          'Publishing is unavailable. Your recruiter account may ' +
+          'be awaiting approval or you may not have permission.'
+        );
+      } else {
+        setError(err.message);
+      }
     } finally {
       setActionLoading(previous => {
         const updated = { ...previous };
@@ -220,6 +235,32 @@ export default function Vacancies() {
       <p>
         Create and manage your internship opportunities.
       </p>
+
+      <div className="approval-status">
+        <h2>Recruiter Approval Status</h2>
+
+        {approvalStatus === 'APPROVED' && (
+          <p className="success">
+            Your recruiter account is approved.
+            You can publish vacancies.
+          </p>
+        )}
+
+        {approvalStatus === 'PENDING' && (
+          <p className="error">
+            Publishing is unavailable. Your recruiter account
+            may be awaiting approval or may not have permission.
+          </p>
+        )}
+
+        {approvalStatus === 'UNKNOWN' && (
+          <p>
+            Your approval status is not connected yet.
+            It will appear here once the Identity Service
+            integration is configured.
+          </p>
+        )}
+      </div>
 
       {message && (
         <div className="message success">
