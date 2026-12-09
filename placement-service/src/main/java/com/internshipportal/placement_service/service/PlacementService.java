@@ -1,10 +1,14 @@
 package com.internshipportal.placement_service.service;
 
 import com.internshipportal.placement_service.client.IdentityClient;
+import com.internshipportal.placement_service.dto.FollowUpItem;
+import com.internshipportal.placement_service.dto.StudentSummary;
 import com.internshipportal.placement_service.exception.ForbiddenException;
 import com.internshipportal.placement_service.exception.InvalidStatusTransitionException;
 import com.internshipportal.placement_service.exception.NotFoundException;
 import com.internshipportal.placement_service.model.Application;
+import com.internshipportal.placement_service.model.ApplicationStatus;
+import com.internshipportal.placement_service.model.FollowUpReason;
 import com.internshipportal.placement_service.model.OfferDecision;
 import com.internshipportal.placement_service.model.Placement;
 import com.internshipportal.placement_service.repository.ApplicationRepository;
@@ -13,20 +17,39 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.internshipportal.placement_service.model.ApplicationStatus.ACCEPTED;
 import static com.internshipportal.placement_service.model.ApplicationStatus.CONFIRMED;
 import static com.internshipportal.placement_service.model.ApplicationStatus.DECLINED;
 import static com.internshipportal.placement_service.model.ApplicationStatus.OFFERED;
+import static com.internshipportal.placement_service.model.ApplicationStatus.SHORTLISTED;
+import static com.internshipportal.placement_service.model.ApplicationStatus.SUBMITTED;
 
 @Service
 public class PlacementService {
 
+    // A student holding any of these is already being looked after, so they are excluded.
+    private static final Set<ApplicationStatus> EXCLUDING_STATUSES =
+            EnumSet.of(OFFERED, ACCEPTED, CONFIRMED);
+
+    // Only these statuses can make a student "stale".
+    private static final Set<ApplicationStatus> STALE_CANDIDATE_STATUSES =
+            EnumSet.of(SUBMITTED, SHORTLISTED);
+
+    private static final Duration STALE_AFTER = Duration.ofDays(7);
+
     private final ApplicationRepository applications;
     private final PlacementRepository placements;
-    private final IdentityClient identityClient; // used by the follow-up queue (Day 6)
+    private final IdentityClient identityClient;
     private final Clock clock;
 
     public PlacementService(ApplicationRepository applications,
@@ -83,6 +106,55 @@ public class PlacementService {
     @Transactional(readOnly = true)
     public List<Placement> confirmedPlacements() {
         return placements.findAll();
+    }
+
+    /**
+     * Builds the coordinator follow-up queue for the whole student cohort.
+     * The cohort comes from Identity, using the coordinator's own session cookie.
+     */
+    @Transactional(readOnly = true)
+    public List<FollowUpItem> followUp(String sessionCookie) {
+        List<StudentSummary> cohort = identityClient.getStudents(sessionCookie);
+        if (cohort.isEmpty()) {
+            return List.of();
+        }
+
+        Instant now = clock.instant();
+        // An application is stale when its last status change is at or before this instant,
+        // so exactly 7 days counts ("at least seven days").
+        Instant cutoff = now.minus(STALE_AFTER);
+
+        Map<Long, List<Application>> byStudent = applications
+                .findByStudentIdIn(cohort.stream().map(StudentSummary::id).toList())
+                .stream()
+                .collect(Collectors.groupingBy(Application::getStudentId));
+
+        List<FollowUpItem> queue = new ArrayList<>();
+        for (StudentSummary student : cohort) {
+            List<Application> studentApplications = byStudent.getOrDefault(student.id(), List.of());
+
+            if (studentApplications.isEmpty()) {
+                queue.add(new FollowUpItem(student.id(), student.fullName(),
+                        FollowUpReason.NEVER_APPLIED, null));
+                continue;
+            }
+
+            boolean excluded = studentApplications.stream()
+                    .anyMatch(a -> EXCLUDING_STATUSES.contains(a.getStatus()));
+            if (excluded) {
+                continue;
+            }
+
+            // If several applications are stale, report the oldest one.
+            studentApplications.stream()
+                    .filter(a -> STALE_CANDIDATE_STATUSES.contains(a.getStatus()))
+                    .filter(a -> !a.getStatusUpdatedAt().isAfter(cutoff))
+                    .min(Comparator.comparing(Application::getStatusUpdatedAt))
+                    .ifPresent(stale -> queue.add(new FollowUpItem(student.id(), student.fullName(),
+                            FollowUpReason.STATUS_UNCHANGED_7_DAYS,
+                            Duration.between(stale.getStatusUpdatedAt(), now).toDays())));
+        }
+        return queue;
     }
 
     private Application find(Long id) {
