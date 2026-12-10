@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 const sampleApplicants = [
   {
@@ -36,39 +36,70 @@ const sampleApplicants = [
   }
 ];
 
-export default function Applicants() {
-  const [applicants, setApplicants] = useState(sampleApplicants);
-  const [message, setMessage] = useState('');
+const STORAGE_KEY = 't09_recruiter_applicants';
 
+export default function Applicants() {
+  const [applicants, setApplicants] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : sampleApplicants;
+    } catch {
+      return sampleApplicants;
+    }
+  });
+
+  const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
+
+  // Save applicant statuses in the browser
+  useEffect(() => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(applicants)
+    );
+  }, [applicants]);
+
+  // Update applicant status
   function updateStatus(id, newStatus) {
-    setApplicants(previous =>
-      previous.map(applicant =>
-        applicant.id === id
-          ? { ...applicant, status: newStatus }
-          : applicant
-      )
+    const applicant = applicants.find(
+      item => item.id === id
     );
 
-    const applicant = applicants.find(item => item.id === id);
+    if (!applicant) return;
+
+    setApplicants(previous =>
+      previous.map(item =>
+        item.id === id
+          ? { ...item, status: newStatus }
+          : item
+      )
+    );
 
     setMessage(
       `${applicant.studentName}: status updated to ${newStatus}.`
     );
   }
 
+  // Applicant statistics
   const totalApplicants = applicants.length;
 
   const shortlisted = applicants.filter(
-    applicant => applicant.status === 'SHORTLISTED'
+    item => item.status === 'SHORTLISTED'
   ).length;
 
   const rejected = applicants.filter(
-    applicant => applicant.status === 'REJECTED'
+    item => item.status === 'REJECTED'
   ).length;
 
   const offers = applicants.filter(
-    applicant => applicant.status === 'OFFERED'
+    item => item.status === 'OFFERED'
   ).length;
+
+  // Search applicants by name or email
+  const filteredApplicants = applicants.filter(item =>
+    item.studentName.toLowerCase().includes(search.toLowerCase()) ||
+    item.email.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div style={{
@@ -91,7 +122,8 @@ export default function Applicants() {
         color: '#664d03'
       }}>
         Demo mode: Sample applicants are displayed.
-        Actions are not connected to the backend yet.
+        Status changes are saved locally in this browser.
+        Backend integration is still pending.
       </div>
 
       {message && (
@@ -106,6 +138,7 @@ export default function Applicants() {
         </div>
       )}
 
+      {/* Applicant statistics */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
@@ -137,7 +170,28 @@ export default function Applicants() {
 
       <h2>Applications</h2>
 
-      {applicants.map(applicant => (
+      {/* Search */}
+      <input
+        type="search"
+        placeholder="Search by student name or email..."
+        value={search}
+        onChange={event => setSearch(event.target.value)}
+        style={{
+          width: '100%',
+          maxWidth: '450px',
+          padding: '12px',
+          marginBottom: '20px',
+          borderRadius: '6px',
+          border: '1px solid #ccc'
+        }}
+      />
+
+      {filteredApplicants.length === 0 && (
+        <p>No applicants found.</p>
+      )}
+
+      {/* Applicant list */}
+      {filteredApplicants.map(applicant => (
 
         <div
           className="card"
@@ -216,7 +270,6 @@ export default function Applicants() {
           )}
 
         </div>
-
       ))}
 
     </div>
