@@ -11,6 +11,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.SQLException;
 import java.util.List;
 
 @Service
@@ -28,12 +29,12 @@ public class ApplicationSubmissionService {
 
     @Transactional
     public ApplicationResponse submitApplication(String studentId, CreateApplicationRequest request) {
-        if (!eligibilityClient.isVacancyEligible(request.vacancyId())) {
-            throw new IneligibleVacancyException("Vacancy " + request.vacancyId() + " is closed, expired, or ineligible");
-        }
-
         if (repository.existsByStudentIdAndVacancyId(studentId, request.vacancyId())) {
             throw new DuplicateApplicationException("Student has already applied to vacancy " + request.vacancyId());
+        }
+
+        if (!eligibilityClient.isVacancyEligible(request.vacancyId())) {
+            throw new IneligibleVacancyException("Vacancy " + request.vacancyId() + " is closed, expired, or ineligible");
         }
 
         InternshipApplication entity = new InternshipApplication();
@@ -45,7 +46,12 @@ public class ApplicationSubmissionService {
             InternshipApplication saved = repository.saveAndFlush(entity);
             return toResponse(saved);
         } catch (DataIntegrityViolationException ex) {
-            throw new DuplicateApplicationException("Duplicate application for vacancy " + request.vacancyId());
+            if (ex.getMostSpecificCause() instanceof SQLException sqlException
+                    && "23505".equals(sqlException.getSQLState())) {
+                throw new DuplicateApplicationException(
+                        "Student has already applied to vacancy " + request.vacancyId());
+            }
+            throw ex;
         }
     }
 
