@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const API_URL = 'http://localhost:8082/api/vacancies';
+const API_URL = '/api/vacancies';
 
 const initialForm = {
   title: '',
