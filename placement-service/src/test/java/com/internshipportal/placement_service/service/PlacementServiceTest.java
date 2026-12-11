@@ -1,15 +1,16 @@
 package com.internshipportal.placement_service.service;
 
+import com.internshipportal.placement_service.TestData;
 import com.internshipportal.placement_service.client.IdentityClient;
 import com.internshipportal.placement_service.exception.ForbiddenException;
 import com.internshipportal.placement_service.exception.InvalidStatusTransitionException;
 import com.internshipportal.placement_service.exception.NotFoundException;
-import com.internshipportal.placement_service.model.Application;
 import com.internshipportal.placement_service.model.ApplicationStatus;
 import com.internshipportal.placement_service.model.OfferDecision;
 import com.internshipportal.placement_service.model.Placement;
 import com.internshipportal.placement_service.repository.ApplicationRepository;
 import com.internshipportal.placement_service.repository.PlacementRepository;
+import com.internshipportal.placementservice.model.InternshipApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,7 +18,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -27,8 +27,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.internshipportal.placement_service.model.ApplicationStatus.ACCEPTED;
-import static com.internshipportal.placement_service.model.ApplicationStatus.CONFIRMED;
-import static com.internshipportal.placement_service.model.ApplicationStatus.DECLINED;
 import static com.internshipportal.placement_service.model.ApplicationStatus.OFFERED;
 import static com.internshipportal.placement_service.model.ApplicationStatus.SUBMITTED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,11 +57,8 @@ class PlacementServiceTest {
         service = new PlacementService(applications, placements, identityClient, clock);
     }
 
-    private Application app(long id, long studentId, ApplicationStatus status) {
-        Application application = new Application(studentId, 100 + id, status,
-                NOW.minus(Duration.ofDays(1)));
-        ReflectionTestUtils.setField(application, "id", id);
-        return application;
+    private InternshipApplication app(long id, long studentId, ApplicationStatus status) {
+        return TestData.application(id, studentId, status.name(), NOW.minus(Duration.ofDays(1)));
     }
 
     // ---------- student responds to an offer ----------
@@ -73,9 +68,9 @@ class PlacementServiceTest {
         when(applications.findById(1L)).thenReturn(Optional.of(app(1, 5, OFFERED)));
         when(applications.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        Application result = service.respond(1L, 5L, OfferDecision.ACCEPT);
+        InternshipApplication result = service.respond(1L, 5L, OfferDecision.ACCEPT);
 
-        assertEquals(ACCEPTED, result.getStatus());
+        assertEquals("ACCEPTED", result.getStatus());
         assertEquals(NOW, result.getStatusUpdatedAt());
     }
 
@@ -84,9 +79,9 @@ class PlacementServiceTest {
         when(applications.findById(1L)).thenReturn(Optional.of(app(1, 5, OFFERED)));
         when(applications.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        Application result = service.respond(1L, 5L, OfferDecision.DECLINE);
+        InternshipApplication result = service.respond(1L, 5L, OfferDecision.DECLINE);
 
-        assertEquals(DECLINED, result.getStatus());
+        assertEquals("DECLINED", result.getStatus());
         assertEquals(NOW, result.getStatusUpdatedAt());
     }
 
@@ -112,14 +107,14 @@ class PlacementServiceTest {
 
     @Test
     void coordinatorConfirmsAcceptedOffer() {
-        Application accepted = app(1, 5, ACCEPTED);
+        InternshipApplication accepted = app(1, 5, ACCEPTED);
         when(applications.findById(1L)).thenReturn(Optional.of(accepted));
         when(applications.save(any())).thenAnswer(i -> i.getArgument(0));
         when(placements.save(any())).thenAnswer(i -> i.getArgument(0));
 
         Placement placement = service.confirm(1L, 9L);
 
-        assertEquals(CONFIRMED, accepted.getStatus());
+        assertEquals("CONFIRMED", accepted.getStatus());
         assertEquals(NOW, accepted.getStatusUpdatedAt());
         assertEquals(5L, placement.getStudentId());
         assertEquals(9L, placement.getConfirmedBy());
@@ -146,8 +141,8 @@ class PlacementServiceTest {
 
     @Test
     void acceptedOffersAreListed() {
-        List<Application> accepted = List.of(app(1, 5, ACCEPTED), app(2, 6, ACCEPTED));
-        when(applications.findByStatus(ACCEPTED)).thenReturn(accepted);
+        List<InternshipApplication> accepted = List.of(app(1, 5, ACCEPTED), app(2, 6, ACCEPTED));
+        when(applications.findByStatus("ACCEPTED")).thenReturn(accepted);
 
         assertEquals(2, service.acceptedOffers().size());
     }

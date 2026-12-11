@@ -6,13 +6,13 @@ import com.internshipportal.placement_service.dto.StudentSummary;
 import com.internshipportal.placement_service.exception.ForbiddenException;
 import com.internshipportal.placement_service.exception.InvalidStatusTransitionException;
 import com.internshipportal.placement_service.exception.NotFoundException;
-import com.internshipportal.placement_service.model.Application;
 import com.internshipportal.placement_service.model.ApplicationStatus;
 import com.internshipportal.placement_service.model.FollowUpReason;
 import com.internshipportal.placement_service.model.OfferDecision;
 import com.internshipportal.placement_service.model.Placement;
 import com.internshipportal.placement_service.repository.ApplicationRepository;
 import com.internshipportal.placement_service.repository.PlacementRepository;
+import com.internshipportal.placementservice.model.InternshipApplication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,18 +64,19 @@ public class PlacementService {
 
     /** A student accepts or declines their own offer. */
     @Transactional
-    public Application respond(Long applicationId, Long studentId, OfferDecision decision) {
-        Application application = find(applicationId);
+    public InternshipApplication respond(Long applicationId, Long studentId, OfferDecision decision) {
+        InternshipApplication application = find(applicationId);
 
         // Ownership is checked first so one student cannot probe another's offers.
-        if (!application.getStudentId().equals(studentId)) {
+        if (!String.valueOf(studentId).equals(application.getStudentId())) {
             throw new ForbiddenException("You can only respond to your own offer");
         }
-        if (application.getStatus() != OFFERED) {
+        if (statusOf(application) != OFFERED) {
             throw new InvalidStatusTransitionException("Only an OFFERED application can be answered");
         }
 
-        application.setStatus(decision == OfferDecision.ACCEPT ? ACCEPTED : DECLINED);
+        ApplicationStatus newStatus = decision == OfferDecision.ACCEPT ? ACCEPTED : DECLINED;
+        application.setStatus(newStatus.name());
         application.setStatusUpdatedAt(clock.instant());
         return applications.save(application);
     }
@@ -83,24 +84,25 @@ public class PlacementService {
     /** A coordinator confirms an accepted offer and records the placement. */
     @Transactional
     public Placement confirm(Long applicationId, Long coordinatorId) {
-        Application application = find(applicationId);
+        InternshipApplication application = find(applicationId);
 
-        if (application.getStatus() != ACCEPTED) {
+        if (statusOf(application) != ACCEPTED) {
             throw new InvalidStatusTransitionException("Only an ACCEPTED offer can be confirmed");
         }
 
         Instant now = clock.instant();
-        application.setStatus(CONFIRMED);
+        application.setStatus(CONFIRMED.name());
         application.setStatusUpdatedAt(now);
         applications.save(application);
 
-        return placements.save(new Placement(application.getId(), application.getStudentId(),
-                application.getVacancyId(), coordinatorId, now));
+        return placements.save(new Placement(application.getId(),
+                numericId(application.getStudentId()), application.getVacancyId(),
+                coordinatorId, now));
     }
 
     @Transactional(readOnly = true)
-    public List<Application> acceptedOffers() {
-        return applications.findByStatus(ACCEPTED);
+    public List<InternshipApplication> acceptedOffers() {
+        return applications.findByStatus(ACCEPTED.name());
     }
 
     @Transactional(readOnly = true)
@@ -124,14 +126,16 @@ public class PlacementService {
         // so exactly 7 days counts ("at least seven days").
         Instant cutoff = now.minus(STALE_AFTER);
 
-        Map<Long, List<Application>> byStudent = applications
-                .findByStudentIdIn(cohort.stream().map(StudentSummary::id).toList())
+        List<String> studentIds = cohort.stream().map(s -> String.valueOf(s.id())).toList();
+        Map<String, List<InternshipApplication>> byStudent = applications
+                .findByStudentIdIn(studentIds)
                 .stream()
-                .collect(Collectors.groupingBy(Application::getStudentId));
+                .collect(Collectors.groupingBy(InternshipApplication::getStudentId));
 
         List<FollowUpItem> queue = new ArrayList<>();
         for (StudentSummary student : cohort) {
-            List<Application> studentApplications = byStudent.getOrDefault(student.id(), List.of());
+            List<InternshipApplication> studentApplications =
+                    byStudent.getOrDefault(String.valueOf(student.id()), List.of());
 
             if (studentApplications.isEmpty()) {
                 queue.add(new FollowUpItem(student.id(), student.fullName(),
@@ -140,25 +144,54 @@ public class PlacementService {
             }
 
             boolean excluded = studentApplications.stream()
-                    .anyMatch(a -> EXCLUDING_STATUSES.contains(a.getStatus()));
+                    .anyMatch(a -> EXCLUDING_STATUSES.contains(statusOf(a)));
             if (excluded) {
                 continue;
             }
 
             // If several applications are stale, report the oldest one.
             studentApplications.stream()
-                    .filter(a -> STALE_CANDIDATE_STATUSES.contains(a.getStatus()))
-                    .filter(a -> !a.getStatusUpdatedAt().isAfter(cutoff))
-                    .min(Comparator.comparing(Application::getStatusUpdatedAt))
+                    .filter(a -> STALE_CANDIDATE_STATUSES.contains(statusOf(a)))
+                    .filter(a -> !lastChange(a).isAfter(cutoff))
+                    .min(Comparator.comparing(PlacementService::lastChange))
                     .ifPresent(stale -> queue.add(new FollowUpItem(student.id(), student.fullName(),
                             FollowUpReason.STATUS_UNCHANGED_7_DAYS,
-                            Duration.between(stale.getStatusUpdatedAt(), now).toDays())));
+                            Duration.between(lastChange(stale), now).toDays())));
         }
         return queue;
     }
 
-    private Application find(Long id) {
+    private InternshipApplication find(Long id) {
         return applications.findById(id)
                 .orElseThrow(() -> new NotFoundException("Application " + id + " not found"));
+    }
+
+    // T05 stores the status as text, so convert it to our enum (null if unknown).
+    private static ApplicationStatus statusOf(InternshipApplication application) {
+        String status = application.getStatus();
+        if (status == null) {
+            return null;
+        }
+        try {
+            return ApplicationStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    // Falls back to the creation time for rows saved before statusUpdatedAt existed.
+    private static Instant lastChange(InternshipApplication application) {
+        return application.getStatusUpdatedAt() != null
+                ? application.getStatusUpdatedAt()
+                : application.getCreatedAt();
+    }
+
+    // T05 stores the student id as text; a placement keeps it as a number.
+    private static Long numericId(String studentId) {
+        try {
+            return Long.parseLong(studentId.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Student id is not numeric: " + studentId);
+        }
     }
 }

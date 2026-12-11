@@ -1,15 +1,15 @@
 package com.internshipportal.placement_service.dto;
 
-import com.internshipportal.placement_service.model.Application;
-import com.internshipportal.placement_service.model.ApplicationStatus;
+import com.internshipportal.placementservice.model.InternshipApplication;
 
 import java.time.Instant;
 
-public record ApplicationResponse(Long id, Long studentId, Long vacancyId,
-                                  ApplicationStatus status, Instant statusUpdatedAt) {
+public record ApplicationResponse(Long id, String studentId, Long vacancyId,
+                                  String status, Instant statusUpdatedAt) {
 
-    public static ApplicationResponse from(Application a) {
+    public static ApplicationResponse from(InternshipApplication a) {
+        Instant lastChange = a.getStatusUpdatedAt() != null ? a.getStatusUpdatedAt() : a.getCreatedAt();
         return new ApplicationResponse(a.getId(), a.getStudentId(), a.getVacancyId(),
-                a.getStatus(), a.getStatusUpdatedAt());
+                a.getStatus(), lastChange);
     }
 }

@@ -1,13 +1,13 @@
 package com.internshipportal.placement_service.repository;
 
-import com.internshipportal.placement_service.model.Application;
-import com.internshipportal.placement_service.model.ApplicationStatus;
+import com.internshipportal.placementservice.model.InternshipApplication;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Collection;
 import java.util.List;
 
-public interface ApplicationRepository extends JpaRepository<Application, Long> {
-    List<Application> findByStudentIdIn(Collection<Long> studentIds);
-    List<Application> findByStatus(ApplicationStatus status);
+// Own repository for T05's table, so T05's repository file stays untouched.
+public interface ApplicationRepository extends JpaRepository<InternshipApplication, Long> {
+    List<InternshipApplication> findByStudentIdIn(Collection<String> studentIds);
+    List<InternshipApplication> findByStatus(String status);
 }

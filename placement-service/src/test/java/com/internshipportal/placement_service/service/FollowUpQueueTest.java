@@ -1,14 +1,15 @@
 package com.internshipportal.placement_service.service;
 
+import com.internshipportal.placement_service.TestData;
 import com.internshipportal.placement_service.client.IdentityClient;
 import com.internshipportal.placement_service.dto.FollowUpItem;
 import com.internshipportal.placement_service.dto.StudentSummary;
 import com.internshipportal.placement_service.exception.ServiceUnavailableException;
-import com.internshipportal.placement_service.model.Application;
 import com.internshipportal.placement_service.model.ApplicationStatus;
 import com.internshipportal.placement_service.model.FollowUpReason;
 import com.internshipportal.placement_service.repository.ApplicationRepository;
 import com.internshipportal.placement_service.repository.PlacementRepository;
+import com.internshipportal.placementservice.model.InternshipApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,7 +18,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -57,10 +57,8 @@ class FollowUpQueueTest {
         service = new PlacementService(applications, placements, identityClient, clock);
     }
 
-    private Application app(long id, long studentId, ApplicationStatus status, Duration age) {
-        Application application = new Application(studentId, 100 + id, status, NOW.minus(age));
-        ReflectionTestUtils.setField(application, "id", id);
-        return application;
+    private InternshipApplication app(long id, long studentId, ApplicationStatus status, Duration age) {
+        return TestData.application(id, studentId, status.name(), NOW.minus(age));
     }
 
     private void givenCohort(Long... ids) {
@@ -70,7 +68,7 @@ class FollowUpQueueTest {
         when(identityClient.getStudents(COOKIE)).thenReturn(students);
     }
 
-    private void givenApplications(Application... list) {
+    private void givenApplications(InternshipApplication... list) {
         when(applications.findByStudentIdIn(any())).thenReturn(List.of(list));
     }
 
@@ -164,9 +162,9 @@ class FollowUpQueueTest {
     void mixedCohortReturnsOnlyTheFlaggedStudents() {
         givenCohort(1L, 2L, 3L, 4L);
         givenApplications(
-                app(1, 2, SUBMITTED, Duration.ofDays(10)),            // stale
-                app(2, 3, ApplicationStatus.OFFERED, Duration.ofDays(9)), // excluded
-                app(3, 4, ApplicationStatus.SHORTLISTED, Duration.ofDays(3))); // too recent
+                app(1, 2, SUBMITTED, Duration.ofDays(10)),                       // stale
+                app(2, 3, ApplicationStatus.OFFERED, Duration.ofDays(9)),        // excluded
+                app(3, 4, ApplicationStatus.SHORTLISTED, Duration.ofDays(3)));   // too recent
 
         List<FollowUpItem> queue = service.followUp(COOKIE);
 

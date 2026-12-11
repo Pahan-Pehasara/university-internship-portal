@@ -1,12 +1,12 @@
 package com.internshipportal.placement_service.controller;
 
+import com.internshipportal.placement_service.TestData;
 import com.internshipportal.placement_service.client.IdentityClient;
 import com.internshipportal.placement_service.dto.AuthUser;
 import com.internshipportal.placement_service.dto.FollowUpItem;
 import com.internshipportal.placement_service.exception.InvalidStatusTransitionException;
 import com.internshipportal.placement_service.exception.ServiceUnavailableException;
 import com.internshipportal.placement_service.exception.UnauthorizedException;
-import com.internshipportal.placement_service.model.Application;
 import com.internshipportal.placement_service.model.FollowUpReason;
 import com.internshipportal.placement_service.model.OfferDecision;
 import com.internshipportal.placement_service.model.Placement;
@@ -20,11 +20,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.internshipportal.placementservice.PlacementServiceApplication;
+import org.springframework.test.context.ContextConfiguration;
+import com.internshipportal.placement_service.exception.PlacementExceptionHandler;
 
 import java.time.Instant;
 import java.util.List;
 
-import static com.internshipportal.placement_service.model.ApplicationStatus.ACCEPTED;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
@@ -36,8 +38,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(PlacementController.class)
-@Import(CurrentUser.class)
+@WebMvcTest(controllers = PlacementController.class)
+@ContextConfiguration(classes = PlacementServiceApplication.class)
+@Import({CurrentUser.class, PlacementController.class, PlacementExceptionHandler.class})
 class PlacementControllerTest {
 
     private static final String COOKIE_VALUE = "abc";
@@ -67,7 +70,7 @@ class PlacementControllerTest {
     void studentAcceptsOwnOffer() throws Exception {
         signInAs(5, "STUDENT");
         when(service.respond(1L, 5L, OfferDecision.ACCEPT))
-                .thenReturn(new Application(5L, 101L, ACCEPTED, Instant.now()));
+                .thenReturn(TestData.application(1, 5, "ACCEPTED", Instant.now()));
 
         mvc.perform(patch("/api/placements/offers/1/response")
                         .cookie(session())
@@ -151,11 +154,11 @@ class PlacementControllerTest {
     void coordinatorSeesAcceptedOffers() throws Exception {
         signInAs(9, "COORDINATOR");
         when(service.acceptedOffers())
-                .thenReturn(List.of(new Application(5L, 101L, ACCEPTED, Instant.now())));
+                .thenReturn(List.of(TestData.application(1, 5, "ACCEPTED", Instant.now())));
 
         mvc.perform(get("/api/placements/accepted").cookie(session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].studentId").value(5));
+                .andExpect(jsonPath("$[0].studentId").value("5"));
     }
 
     @Test
