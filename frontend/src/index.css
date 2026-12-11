@@ -8,6 +8,7 @@ body {
 nav {
   display: flex;
   gap: 20px;
+  flex-wrap: wrap;
   padding: 14px 24px;
   background: #1f3a5f;
 }
@@ -50,3 +51,15 @@ select {
 button { padding: 8px 16px; margin: 0 8px 12px 0; cursor: pointer; }
 form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .message { background: #fff4ce; padding: 10px; border-radius: 6px; }
+
+.recruiter-vacancies fieldset {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  max-width: 32rem;
+}
+.recruiter-vacancies label { display: block; margin-bottom: 4px; }
+.recruiter-vacancies [aria-invalid="true"] { border-color: #b42318; }
+.recruiter-vacancies button:disabled { cursor: not-allowed; }
