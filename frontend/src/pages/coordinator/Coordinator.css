@@ -1,0 +1,261 @@
+.coordinator-login {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 70vh;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.coordinator-login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(31, 58, 95, 0.1);
+  box-sizing: border-box;
+}
+
+.coordinator-login-card h1 {
+  margin: 0 0 12px;
+  color: #1f3a5f;
+  font-size: 28px;
+  text-align: center;
+}
+
+.coordinator-login-card > p {
+  color: #64748b;
+  text-align: center;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.coordinator-login-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.coordinator-login-card label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+.coordinator-login-card input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2933;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.coordinator-login-card input:focus {
+  outline: 2px solid #1f3a5f;
+  outline-offset: 2px;
+  border-color: #1f3a5f;
+}
+
+.coordinator-login-card input::placeholder {
+  color: #64748b;
+}
+
+.coordinator-login-button {
+  width: 100%;
+  padding: 12px 16px;
+  margin: 12px 0 0;
+  background: #1f3a5f;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.coordinator-login-button:hover:not(:disabled) {
+  background: #162c49;
+}
+
+.coordinator-login-button:focus-visible {
+  outline: 2px solid #1f3a5f;
+  outline-offset: 3px;
+}
+
+.coordinator-login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.coordinator-login-card .approval-error,
+.recruiter-approvals .approval-error {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.recruiter-approvals .approval-success {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .coordinator-login {
+    padding: 12px;
+  }
+
+  .coordinator-login-card {
+    padding: 24px;
+  }
+
+  .coordinator-login-card h1 {
+    font-size: 24px;
+  }
+}
+
+.recruiter-approvals {
+  width: 100%;
+  padding: 20px 0;
+  box-sizing: border-box;
+}
+
+.recruiter-approvals h1 {
+  color: #1f3a5f;
+  font-size: 28px;
+  margin: 0 0 10px;
+}
+
+.recruiter-approvals > p {
+  color: #64748b;
+  margin-bottom: 20px;
+}
+
+.recruiter-approvals .card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(31, 58, 95, 0.06);
+}
+
+.recruiter-approvals .card h2 {
+  color: #1f3a5f;
+  font-size: 32px;
+  margin: 8px 0;
+}
+
+.recruiter-approvals .recruiter-card h3 {
+  color: #1f3a5f;
+  font-size: 18px;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.recruiter-approvals .recruiter-card p {
+  color: #475569;
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.recruiter-approvals .approve-button {
+  background: #1f3a5f;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.recruiter-approvals .approve-button:hover:not(:disabled) {
+  background: #162c49;
+}
+
+.recruiter-approvals .approve-button:focus-visible {
+  outline: 2px solid #1f3a5f;
+  outline-offset: 3px;
+}
+
+.recruiter-approvals .approve-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .recruiter-approvals h1 {
+    font-size: 24px;
+  }
+
+  .recruiter-approvals .card {
+    padding: 16px;
+  }
+
+  .recruiter-approvals .approve-button {
+    width: 100%;
+  }
+}
+
+.coordinator-workspace {
+  width: 100%;
+  padding: 24px 0;
+  box-sizing: border-box;
+}
+
+.coordinator-workspace > h1 {
+  color: #1f3a5f;
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.coordinator-workspace > p {
+  background: #e8eef7;
+  color: #1f3a5f;
+  padding: 14px 18px;
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.coordinator-workspace .recruiter-approvals {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 24px;
+}
+
+@media (max-width: 600px) {
+  .coordinator-workspace {
+    padding: 12px 0;
+  }
+
+  .coordinator-workspace > h1 {
+    font-size: 26px;
+  }
+
+  .coordinator-workspace > p {
+    padding: 12px;
+    font-size: 13px;
+  }
+}

@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api/vacancies': 'http://localhost:8082',
+       '/api/auth': 'http://127.0.0.1:8081',
     },
   },
 })
