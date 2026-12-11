@@ -1,0 +1,32 @@
+export const vacancies = [
+  {
+    id: 1,
+    title: 'Software Engineering Intern',
+    company: 'Sample Tech',
+    location: 'Colombo',
+    workMode: 'Hybrid',
+    skills: ['Java', 'Spring Boot'],
+    deadline: '2027-01-15',
+    status: 'OPEN',
+  },
+  {
+    id: 2,
+    title: 'Frontend Intern',
+    company: 'Demo Labs',
+    location: 'Kandy',
+    workMode: 'Remote',
+    skills: ['React', 'JavaScript'],
+    deadline: '2027-01-30',
+    status: 'OPEN',
+  },
+  {
+    id: 3,
+    title: 'QA Intern',
+    company: 'Example Soft',
+    location: 'Colombo',
+    workMode: 'Onsite',
+    skills: ['Testing'],
+    deadline: '2026-11-01',
+    status: 'CLOSED',
+  },
+]

@@ -1,13 +1,19 @@
 package com.internshipportal.identity;
 
+import java.nio.file.Path;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -18,14 +24,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import jakarta.servlet.http.HttpSession;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.profiles.active=local-auth",
+        "portal.demo.password=fictional-test-password",
+        "spring.datasource.url=jdbc:h2:mem:student-profile-and-cv",
+        "spring.jpa.hibernate.ddl-auto=create-drop"
+})
 @AutoConfigureMockMvc
 class StudentProfileAndCvTests {
     @Autowired MockMvc mvc;
+    @TempDir static Path cvStorage;
+
+    @DynamicPropertySource
+    static void configureCvStorage(DynamicPropertyRegistry registry) {
+        registry.add("portal.cv.storage-dir", () -> cvStorage.toString());
+    }
 
     private HttpSession login(String email) throws Exception {
         MvcResult result = mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"Student123!\"}"))
+                .content("{\"email\":\"" + email + "\",\"password\":\"fictional-test-password\"}"))
                 .andExpect(status().isOk()).andReturn();
         return result.getRequest().getSession(false);
     }
@@ -51,7 +68,7 @@ class StudentProfileAndCvTests {
     }
 
     @Test
-    void studentCanUploadAndDownloadPdfButRecruiterCannotWithoutPermission() throws Exception {
+    void studentCanUploadDownloadGrantAndRevokeCvAccess() throws Exception {
         HttpSession student = login("student@example.com");
         MockMultipartFile pdf = new MockMultipartFile("file", "fictional-cv.pdf", "application/pdf",
                 "%PDF-1.4\nFictional CV for testing only\n%%EOF".getBytes());
@@ -60,6 +77,16 @@ class StudentProfileAndCvTests {
         mvc.perform(get("/api/students/me/cv").session((org.springframework.mock.web.MockHttpSession) student))
                 .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
         HttpSession recruiter = login("recruiter@example.com");
+        mvc.perform(get("/api/students/1/cv").session((org.springframework.mock.web.MockHttpSession) recruiter))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/students/me/cv/authorisations/2")
+                        .session((org.springframework.mock.web.MockHttpSession) student))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/students/1/cv").session((org.springframework.mock.web.MockHttpSession) recruiter))
+                .andExpect(status().isOk()).andExpect(content().bytes(pdf.getBytes()));
+        mvc.perform(delete("/api/students/me/cv/authorisations/2")
+                        .session((org.springframework.mock.web.MockHttpSession) student))
+                .andExpect(status().isNoContent());
         mvc.perform(get("/api/students/1/cv").session((org.springframework.mock.web.MockHttpSession) recruiter))
                 .andExpect(status().isForbidden());
     }
