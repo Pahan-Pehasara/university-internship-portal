@@ -1,13 +1,8 @@
 package com.internshipportal.placementservice.model;
 
 import jakarta.persistence.*;
-
 import java.time.Instant;
 
-/**
- * Represents a student's application to an internship vacancy.
- * Enforces one application per (studentId, vacancyId) at the database level.
- */
 @Entity
 @Table(
     name = "internship_applications",
@@ -15,78 +10,72 @@ import java.time.Instant;
         @UniqueConstraint(name = "uk_student_vacancy", columnNames = {"student_id", "vacancy_id"})
     }
 )
-public class InternshipApplication extends BaseAuditEntity {
+public class InternshipApplication {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "student_id", nullable = false)
-    private Long studentId;
+    private String studentId;
 
     @Column(name = "vacancy_id", nullable = false)
     private Long vacancyId;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 32)
-    private ApplicationStatus status = ApplicationStatus.SUBMITTED;
+    private String status;
 
     @Column(name = "recruiter_note", length = 500)
     private String recruiterNote;
 
-    @Column(name = "status_updated_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "status_updated_at")
     private Instant statusUpdatedAt;
 
-    protected InternshipApplication() {
+    public InternshipApplication() {
     }
 
-    public InternshipApplication(Long studentId, Long vacancyId) {
+    public InternshipApplication(String studentId, Long vacancyId) {
         this.studentId = studentId;
         this.vacancyId = vacancyId;
-        this.status = ApplicationStatus.SUBMITTED;
+        this.status = ApplicationStatus.SUBMITTED.name();
         this.statusUpdatedAt = Instant.now();
     }
 
     @PrePersist
-    protected void initializeStatusDefaults() {
-        if (this.status == null) {
-            this.status = ApplicationStatus.SUBMITTED;
+    protected void onCreate() {
+        if (this.status == null || this.status.isBlank()) {
+            this.status = ApplicationStatus.SUBMITTED.name();
+        }
+        Instant now = Instant.now();
+        if (this.createdAt == null) {
+            this.createdAt = now;
         }
         if (this.statusUpdatedAt == null) {
-            this.statusUpdatedAt = Instant.now();
+            this.statusUpdatedAt = now;
         }
     }
 
-    /**
-     * Encapsulated domain transition method used by review actions.
-     */
+    public ApplicationStatus getStatusEnum() {
+        return ApplicationStatus.valueOf(this.status);
+    }
+
     public void applyStatusTransition(ApplicationStatus nextStatus, String note) {
-        this.status = nextStatus;
+        this.status = nextStatus.name();
         this.recruiterNote = note;
         this.statusUpdatedAt = Instant.now();
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Long getStudentId() {
-        return studentId;
-    }
-
-    public Long getVacancyId() {
-        return vacancyId;
-    }
-
-    public ApplicationStatus getStatus() {
-        return status;
-    }
-
-    public String getRecruiterNote() {
-        return recruiterNote;
-    }
-
-    public Instant getStatusUpdatedAt() {
-        return statusUpdatedAt;
-    }
+    public Long getId() { return id; }
+    public String getStudentId() { return studentId; }
+    public void setStudentId(String studentId) { this.studentId = studentId; }
+    public Long getVacancyId() { return vacancyId; }
+    public void setVacancyId(Long vacancyId) { this.vacancyId = vacancyId; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public String getRecruiterNote() { return recruiterNote; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getStatusUpdatedAt() { return statusUpdatedAt; }
 }

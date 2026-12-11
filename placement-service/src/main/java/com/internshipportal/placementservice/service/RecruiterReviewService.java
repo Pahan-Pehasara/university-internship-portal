@@ -67,7 +67,7 @@ public class RecruiterReviewService {
             throw new IllegalArgumentException("Unsupported review action: " + actionType);
         }
 
-        ApplicationStatus previousStatus = application.getStatus();
+        ApplicationStatus previousStatus = application.getStatusEnum();
         action.validate(previousStatus);
 
         String sanitizedNote = (note == null || note.isBlank()) ? null : note.trim();
