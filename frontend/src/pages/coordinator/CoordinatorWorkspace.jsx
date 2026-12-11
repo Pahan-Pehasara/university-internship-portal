@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loginCoordinator, getCurrentUser } from '../../services/coordinatorApi'
+import { loginCoordinator, getCurrentUser, logoutCoordinator } from '../../services/coordinatorApi'
 import RecruiterApprovals from './RecruiterApprovals'
 import './Coordinator.css'
 
@@ -10,6 +10,7 @@ export default function CoordinatorWorkspace() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
     useEffect(() => {
     let active = true
@@ -69,7 +70,21 @@ export default function CoordinatorWorkspace() {
       setLoggingIn(false)
     }
   }
+  async function handleLogout() {
+    setLoggingOut(true)
+    setError('')
 
+    try {
+      await logoutCoordinator()
+      setUser(null)
+      setEmail('')
+      setPassword('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoggingOut(false)
+    }
+  }
     if (loading) {
     return <p>Checking login session...</p>
   }
@@ -79,6 +94,20 @@ export default function CoordinatorWorkspace() {
       <section className="coordinator-workspace">
         <h1>Coordinator Workspace</h1>
         <p>Signed in as: {user.email}</p>
+                <button
+          type="button"
+          className="coordinator-login-button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+        >
+          {loggingOut ? 'Signing out...' : 'Logout'}
+        </button>
+
+        {error && (
+          <p className="approval-error" role="alert">
+            {error}
+          </p>
+        )}
 
         <RecruiterApprovals />
       </section>

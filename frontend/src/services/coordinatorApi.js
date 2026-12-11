@@ -57,3 +57,14 @@ export async function approveRecruiter(userId) {
 
   return response.json()
 }
+
+export async function logoutCoordinator() {
+  const response = await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'same-origin'
+  })
+
+  if (!response.ok) {
+    throw new Error(`Logout failed (${response.status})`)
+  }
+}
