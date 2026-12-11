@@ -1,28 +1,11 @@
-
-import React from 'react';
+import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
   return (
     <div className="recruiter-dashboard">
-      <h1>Recruiter Dashboard</h1>
-      <p>Welcome to your University Internship Portal.</p>
-
-      <div className="dashboard-cards">
-        <div className="card">
-          <h3>Active Vacancies</h3>
-          <h2>0</h2>
-        </div>
-
-        <div className="card">
-          <h3>Applications</h3>
-          <h2>0</h2>
-        </div>
-
-        <div className="card">
-          <h3>Offers Issued</h3>
-          <h2>0</h2>
-        </div>
-      </div>
+      <h1>Recruiter dashboard</h1>
+      <p><Link to="/recruiter/vacancies">Manage your vacancies</Link></p>
+      <p><Link to="/recruiter/applicants">Preview applicant review with sample data</Link></p>
     </div>
-  );
+  )
 }

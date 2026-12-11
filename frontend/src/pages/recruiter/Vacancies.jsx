@@ -1,437 +1,238 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { request } from './api'
 
-const API_URL = '/api/vacancies';
-
+const vacancyPath = '/api/vacancies'
 const initialForm = {
   title: '',
   description: '',
   requiredSkills: '',
   location: '',
   workMode: 'ONSITE',
-  applicationDeadline: ''
-};
+  applicationDeadline: '',
+}
+const workModes = { ONSITE: 'On-site', REMOTE: 'Remote', HYBRID: 'Hybrid' }
+const formFields = [
+  { name: 'title', label: 'Title' },
+  { name: 'requiredSkills', label: 'Required skills' },
+  { name: 'location', label: 'Location' },
+  { name: 'workMode', label: 'Work mode' },
+  { name: 'description', label: 'Description' },
+  { name: 'applicationDeadline', label: 'Application deadline', type: 'date' },
+]
 
 export default function Vacancies() {
-  const [vacancies, setVacancies] = useState([]);
-  const [form, setForm] = useState(initialForm);
+  const { recruiter, sessionExpired } = useOutletContext()
+  const [vacancies, setVacancies] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [refresh, setRefresh] = useState(0)
+  const [form, setForm] = useState(initialForm)
+  const [editingId, setEditingId] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [approval, setApproval] = useState(recruiter.recruiterApprovalStatus)
 
-  const [loading, setLoading] = useState(false);
-  const [actionLoading, setActionLoading] = useState({});
-  const [editingId, setEditingId] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController()
+    request(vacancyPath + '/me', { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setVacancies(data)
+      })
+      .catch((reason) => {
+        if (controller.signal.aborted) return
+        if (reason.status === 401) sessionExpired()
+        else setLoadError(reason.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [refresh, sessionExpired])
 
-  const [approvalStatus, setApprovalStatus] = useState('UNKNOWN');
-
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-
-  async function apiRequest(url, options = {}) {
-    const response = await fetch(url, {
-      ...options,
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-      }
-    });
-
-    const text = await response.text();
-    let data = null;
-
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(
-          'Server returned an unexpected response. Check the backend URL.'
-        );
-      }
-    }
-
-    if (!response.ok) {
-      const err = new Error(
-        data?.message ||
-        data?.detail ||
-        `Request failed (${response.status})`
-      );
-
-      err.status = response.status;
-      throw err;
-    }
-
-    return data;
+  function clearFeedback() {
+    setMessage('')
+    setError('')
+    setFieldErrors({})
   }
 
-  function handleChange(e) {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-
-    setLoading(true);
-    setMessage('');
-    setError('');
-
-    try {
-      if (editingId !== null) {
-        const updatedVacancy = await apiRequest(
-          `${API_URL}/${editingId}`,
-          {
-            method: 'PUT',
-            body: JSON.stringify(form)
-          }
-        );
-
-        setVacancies(previous =>
-          previous.map(v =>
-            v.id === editingId ? updatedVacancy : v
-          )
-        );
-
-        setMessage('Vacancy updated successfully.');
-        setEditingId(null);
-
-      } else {
-        const createdVacancy = await apiRequest(API_URL, {
-          method: 'POST',
-          body: JSON.stringify(form)
-        });
-
-        setVacancies(previous => [
-          createdVacancy,
-          ...previous
-        ]);
-
-        setMessage('Vacancy successfully saved as DRAFT.');
-      }
-
-      setForm(initialForm);
-
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  function resetForm() {
+    setEditingId(null)
+    setForm(initialForm)
   }
 
   function startEditing(vacancy) {
-    setEditingId(vacancy.id);
-
-    setForm({
-      title: vacancy.title || '',
-      description: vacancy.description || '',
-      requiredSkills: vacancy.requiredSkills || '',
-      location: vacancy.location || '',
-      workMode: vacancy.workMode || 'ONSITE',
-      applicationDeadline: vacancy.applicationDeadline || ''
-    });
-
-    setMessage('');
-    setError('');
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    setEditingId(vacancy.id)
+    setForm(Object.fromEntries(Object.keys(initialForm).map((field) => [
+      field,
+      vacancy[field] ?? initialForm[field],
+    ])))
+    clearFeedback()
+    document.getElementById('vacancy-title')?.focus()
   }
 
-  function cancelEditing() {
-    setEditingId(null);
-    setForm(initialForm);
-    setMessage('');
-    setError('');
+  function failure(reason) {
+    if (reason.status === 401) {
+      sessionExpired()
+      return
+    }
+    setError(reason.message)
+    setFieldErrors(reason.fields ?? {})
   }
 
-  async function publishVacancy(id) {
-    if (actionLoading[id]) return;
+  function updateList(vacancy) {
+    setVacancies((previous) => previous.some((item) => item.id === vacancy.id)
+      ? previous.map((item) => item.id === vacancy.id ? vacancy : item)
+      : [vacancy, ...previous])
+  }
 
-    setError('');
-    setMessage('');
-
-    setActionLoading(previous => ({
-      ...previous,
-      [id]: 'publish'
-    }));
-
+  async function saveVacancy(event) {
+    event.preventDefault()
+    if (busy || loading) return
+    clearFeedback()
+    setBusy(true)
     try {
-      const updatedVacancy = await apiRequest(
-        `${API_URL}/${id}/publish`,
-        { method: 'POST' }
-      );
+      const editing = editingId !== null
+      const saved = await request(editing ? vacancyPath + '/' + editingId : vacancyPath, {
+        method: editing ? 'PUT' : 'POST',
+        body: JSON.stringify(form),
+      })
+      updateList(saved)
+      resetForm()
+      setMessage(editing ? 'Vacancy updated.' : 'Vacancy saved as a draft.')
+    } catch (reason) {
+      failure(reason)
+    } finally {
+      setBusy(false)
+    }
+  }
 
-      setVacancies(previous =>
-        previous.map(v =>
-          v.id === id ? updatedVacancy : v
-        )
-      );
+  async function refreshApproval() {
+    setBusy(true)
+    clearFeedback()
+    try {
+      const current = await request('/api/auth/me')
+      if (current.role === 'RECRUITER') setApproval(current.recruiterApprovalStatus)
+      else sessionExpired()
+    } catch (reason) {
+      setApproval(null)
+      failure(reason)
+    } finally {
+      setBusy(false)
+    }
+  }
 
-      setApprovalStatus('APPROVED');
-      setMessage('Vacancy published successfully.');
-
-    } catch (err) {
-      if (err.status === 403) {
-        setApprovalStatus('PENDING');
-
-        setError(
-          'Publishing is unavailable. Your recruiter account may ' +
-          'be awaiting approval or you may not have permission.'
-        );
-      } else {
-        setError(err.message);
+  async function changeStatus(vacancy, action) {
+    if (busy || (action === 'publish' && approval !== 'APPROVED')) return
+    clearFeedback()
+    setBusy(true)
+    try {
+      const saved = await request(vacancyPath + '/' + vacancy.id + '/' + action, { method: 'POST' })
+      updateList(saved)
+      if (editingId === vacancy.id) resetForm()
+      setMessage(action === 'publish' ? 'Vacancy published.' : 'Vacancy closed.')
+    } catch (reason) {
+      if (action === 'publish' && reason.status === 403) {
+        try {
+          const current = await request('/api/auth/me')
+          setApproval(current.role === 'RECRUITER' ? current.recruiterApprovalStatus : null)
+        } catch {
+          setApproval(null)
+        }
       }
+      failure(reason)
     } finally {
-      setActionLoading(previous => {
-        const updated = { ...previous };
-        delete updated[id];
-        return updated;
-      });
+      setBusy(false)
     }
   }
 
-  async function closeVacancy(id) {
-    if (actionLoading[id]) return;
-
-    setError('');
-    setMessage('');
-
-    setActionLoading(previous => ({
-      ...previous,
-      [id]: 'close'
-    }));
-
-    try {
-      const updatedVacancy = await apiRequest(
-        `${API_URL}/${id}/close`,
-        { method: 'POST' }
-      );
-
-      setVacancies(previous =>
-        previous.map(v =>
-          v.id === id ? updatedVacancy : v
-        )
-      );
-
-      setMessage('Vacancy closed successfully.');
-
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActionLoading(previous => {
-        const updated = { ...previous };
-        delete updated[id];
-        return updated;
-      });
-    }
+  function retry() {
+    setLoading(true)
+    setLoadError('')
+    setRefresh((value) => value + 1)
   }
 
   return (
     <div className="recruiter-vacancies">
-
-      <h1>Manage Vacancies</h1>
-
-      <p>
-        Create and manage your internship opportunities.
+      <h1>Manage vacancies</h1>
+      <p role="status">
+        {approval === 'APPROVED'
+          ? 'Recruiter approved. You can publish draft vacancies.'
+          : approval === 'PENDING'
+            ? 'Approval pending. You can save drafts and publish once a coordinator approves your account.'
+            : 'Approval status unavailable. Reopen the recruiter workspace to check it.'}
       </p>
-
-      <div className="approval-status">
-        <h2>Recruiter Approval Status</h2>
-
-        {approvalStatus === 'APPROVED' && (
-          <p className="success">
-            Your recruiter account is approved.
-            You can publish vacancies.
-          </p>
-        )}
-
-        {approvalStatus === 'PENDING' && (
-          <p className="error">
-            Publishing is unavailable. Your recruiter account
-            may be awaiting approval or may not have permission.
-          </p>
-        )}
-
-        {approvalStatus === 'UNKNOWN' && (
-          <p>
-            Your approval status is not connected yet.
-            It will appear here once the Identity Service
-            integration is configured.
-          </p>
-        )}
-      </div>
-
-      {message && (
-        <div className="message success">
-          {message}
-        </div>
+      {approval !== 'APPROVED' && (
+        <button type="button" disabled={busy} onClick={refreshApproval}>Check approval status</button>
       )}
-
-      {error && (
-        <div className="message error">
-          {error}
-        </div>
-      )}
-
-      <h2>
-        {editingId !== null
-          ? 'Edit Vacancy'
-          : 'Create New Vacancy'}
-      </h2>
-
-      <form onSubmit={handleSubmit}>
-
-        <input
-          name="title"
-          placeholder="Internship title"
-          value={form.title}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          name="requiredSkills"
-          placeholder="Required skills (e.g. Java, React, SQL)"
-          value={form.requiredSkills}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          name="location"
-          placeholder="Location"
-          value={form.location}
-          onChange={handleChange}
-          required
-        />
-
-        <label>Work Mode</label>
-
-        <select
-          name="workMode"
-          value={form.workMode}
-          onChange={handleChange}
-          required
-        >
-          <option value="ONSITE">On-site</option>
-          <option value="REMOTE">Remote</option>
-          <option value="HYBRID">Hybrid</option>
-        </select>
-
-        <textarea
-          name="description"
-          placeholder="Job description"
-          value={form.description}
-          onChange={handleChange}
-          required
-        />
-
-        <label>Application Deadline</label>
-
-        <input
-          type="date"
-          name="applicationDeadline"
-          value={form.applicationDeadline}
-          onChange={handleChange}
-          min={new Date().toISOString().split('T')[0]}
-          required
-        />
-
-        <button type="submit" disabled={loading}>
-          {loading
-            ? 'Saving...'
-            : editingId !== null
-              ? 'Update Vacancy'
-              : 'Save Vacancy'}
-        </button>
-
-        {editingId !== null && (
-          <button
-            type="button"
-            onClick={cancelEditing}
-            disabled={loading}
-          >
-            Cancel Edit
-          </button>
-        )}
-
+      {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
+      <h2>{editingId === null ? 'Create vacancy' : 'Edit vacancy'}</h2>
+      <form onSubmit={saveVacancy}>
+        <fieldset disabled={busy || loading || Boolean(loadError)}>
+          {formFields.map(({ name, label, type }) => {
+            const id = 'vacancy-' + name
+            const onChange = (event) => {
+              setForm({ ...form, [name]: event.target.value })
+              setFieldErrors({ ...fieldErrors, [name]: undefined })
+            }
+            const props = {
+              id,
+              name,
+              value: form[name],
+              onChange,
+              'aria-invalid': Boolean(fieldErrors[name]),
+              'aria-describedby': fieldErrors[name] ? id + '-error' : undefined,
+            }
+            return (
+              <div key={name}>
+                <label htmlFor={id}>{label}</label>
+                {name === 'workMode' ? (
+                  <select {...props}>
+                    {Object.entries(workModes).map(([value, text]) => (
+                      <option value={value} key={value}>{text}</option>
+                    ))}
+                  </select>
+                ) : name === 'description' ? (
+                  <textarea {...props} maxLength={2000} />
+                ) : (
+                  <input {...props} type={type ?? 'text'} required />
+                )}
+                {fieldErrors[name] && <p id={id + '-error'}>{fieldErrors[name]}</p>}
+              </div>
+            )
+          })}
+          <button type="submit">{editingId === null ? 'Save draft' : 'Update vacancy'}</button>
+          {editingId !== null && (
+            <button type="button" onClick={() => { resetForm(); clearFeedback() }}>Cancel edit</button>
+          )}
+        </fieldset>
       </form>
-
-      <h2>Your Vacancies</h2>
-
-      {vacancies.length === 0 ? (
-
-        <p>No vacancies created in this session yet.</p>
-
-      ) : (
-
-        vacancies.map(vacancy => (
-
-          <div className="card" key={vacancy.id}>
-
-            <h3>{vacancy.title}</h3>
-
-            <p>
-              <strong>Skills:</strong> {vacancy.requiredSkills}
-            </p>
-
-            <p>
-              <strong>Location:</strong> {vacancy.location}
-            </p>
-
-            <p>
-              <strong>Work Mode:</strong> {vacancy.workMode}
-            </p>
-
-            <p>
-              <strong>Deadline:</strong> {vacancy.applicationDeadline}
-            </p>
-
-            <p>
-              <strong>Status:</strong> {vacancy.status}
-            </p>
-
-            {vacancy.status === 'DRAFT' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => startEditing(vacancy)}
-                  disabled={!!actionLoading[vacancy.id]}
-                >
-                  Edit Vacancy
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => publishVacancy(vacancy.id)}
-                  disabled={!!actionLoading[vacancy.id]}
-                >
-                  {actionLoading[vacancy.id] === 'publish'
-                    ? 'Publishing...'
-                    : 'Publish Vacancy'}
-                </button>
-              </>
-            )}
-
-            {vacancy.status === 'PUBLISHED' && (
-              <button
-                type="button"
-                onClick={() => closeVacancy(vacancy.id)}
-                disabled={!!actionLoading[vacancy.id]}
-              >
-                {actionLoading[vacancy.id] === 'close'
-                  ? 'Closing...'
-                  : 'Close Vacancy'}
+      <h2>Your vacancies</h2>
+      {loading && <p role="status">Loading vacancies…</p>}
+      {loadError && <p role="alert">{loadError} <button onClick={retry}>Retry</button></p>}
+      {!loading && !loadError && vacancies.length === 0 && <p>You have no vacancies yet.</p>}
+      {vacancies.map((vacancy) => (
+        <article className="card" key={vacancy.id}>
+          <h3>{vacancy.title}</h3>
+          <p>{vacancy.location} · {workModes[vacancy.workMode]} · {vacancy.status}</p>
+          <p>Skills: {vacancy.requiredSkills}</p>
+          <p>Deadline: {vacancy.applicationDeadline}</p>
+          {vacancy.status === 'DRAFT' && (
+            <>
+              <button type="button" disabled={busy} onClick={() => startEditing(vacancy)}>Edit vacancy</button>
+              <button type="button" disabled={busy || approval !== 'APPROVED'} onClick={() => changeStatus(vacancy, 'publish')}>
+                Publish vacancy
               </button>
-            )}
-
-          </div>
-
-        ))
-
-      )}
-
+            </>
+          )}
+          {vacancy.status === 'PUBLISHED' && (
+            <button type="button" disabled={busy} onClick={() => changeStatus(vacancy, 'close')}>Close vacancy</button>
+          )}
+        </article>
+      ))}
     </div>
-  );
+  )
 }

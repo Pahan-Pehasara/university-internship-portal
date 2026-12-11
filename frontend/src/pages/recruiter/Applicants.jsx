@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const sampleApplicants = [
   {
@@ -36,28 +36,10 @@ const sampleApplicants = [
   }
 ];
 
-const STORAGE_KEY = 't09_recruiter_applicants';
-
 export default function Applicants() {
-  const [applicants, setApplicants] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : sampleApplicants;
-    } catch {
-      return sampleApplicants;
-    }
-  });
-
-  const [message, setMessage] = useState('');
-  const [search, setSearch] = useState('');
-
-  // Save applicant statuses in the browser
-  useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(applicants)
-    );
-  }, [applicants]);
+  const [applicants, setApplicants] = useState(sampleApplicants)
+  const [message, setMessage] = useState('')
+  const [search, setSearch] = useState('')
 
   // Update applicant status
   function updateStatus(id, newStatus) {
@@ -76,7 +58,7 @@ export default function Applicants() {
     );
 
     setMessage(
-      `${applicant.studentName}: status updated to ${newStatus}.`
+      `${applicant.studentName}: preview status changed to ${newStatus}.`
     );
   }
 
@@ -108,10 +90,10 @@ export default function Applicants() {
       padding: '20px'
     }}>
 
-      <h1>Applicant Review</h1>
+      <h1>Applicant review preview</h1>
 
       <p>
-        Review applications submitted for your internship vacancies.
+        Explore the applicant review workflow with sample applications.
       </p>
 
       <div style={{
@@ -121,9 +103,7 @@ export default function Applicants() {
         marginBottom: '20px',
         color: '#664d03'
       }}>
-        Demo mode: Sample applicants are displayed.
-        Status changes are saved locally in this browser.
-        Backend integration is still pending.
+        Preview only. These actions affect sample data for this page and do not send offers. Live applicant review depends on the Placement Service.
       </div>
 
       {message && (
@@ -162,7 +142,7 @@ export default function Applicants() {
         </div>
 
         <div className="card">
-          <h3>Offers Issued</h3>
+          <h3>Sample offers</h3>
           <h2>{offers}</h2>
         </div>
 
@@ -254,7 +234,7 @@ export default function Applicants() {
                   updateStatus(applicant.id, 'OFFERED')
                 }
               >
-                Make Offer
+                Preview offer
               </button>
 
               <button
