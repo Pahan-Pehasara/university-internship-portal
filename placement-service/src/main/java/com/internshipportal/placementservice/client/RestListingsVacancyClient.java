@@ -3,10 +3,13 @@ package com.internshipportal.placementservice.client;
 import com.internshipportal.placementservice.exception.ExternalServiceUnavailableException;
 import com.internshipportal.placementservice.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+
+import java.time.Duration;
 
 @Component
 public class RestListingsVacancyClient implements ListingsVacancyClient {
@@ -14,8 +17,12 @@ public class RestListingsVacancyClient implements ListingsVacancyClient {
     private final RestClient restClient;
 
     public RestListingsVacancyClient(@Value("${portal.listings.base-url}") String baseUrl) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
+        requestFactory.setReadTimeout(Duration.ofSeconds(3));
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
                 .build();
     }
 

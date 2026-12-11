@@ -17,11 +17,16 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -146,6 +151,34 @@ class RecruiterReviewControllerTest {
         mvc.perform(post("/api/recruiter/applications/" + saved.getId() + "/shortlist")
                         .cookie(OWNER_RECRUITER))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void simultaneousShortlistRequestsRecordOneTransition() throws Exception {
+        long applicationId = applicationRepository.save(new InternshipApplication("1", 100L)).getId();
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> shortlistAfterStart(applicationId, start));
+            var second = executor.submit(() -> shortlistAfterStart(applicationId, start));
+            start.countDown();
+
+            assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 409);
+            assertThat(historyRepository.findByApplicationIdOrderByCreatedAtAsc(applicationId)).hasSize(1);
+        } finally {
+            historyRepository.deleteAll(historyRepository.findByApplicationIdOrderByCreatedAtAsc(applicationId));
+            applicationRepository.deleteById(applicationId);
+        }
+    }
+
+    private int shortlistAfterStart(long applicationId, CountDownLatch start) throws Exception {
+        if (!start.await(5, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Concurrent review test did not start");
+        }
+        return mvc.perform(post("/api/recruiter/applications/{id}/shortlist", applicationId)
+                        .cookie(OWNER_RECRUITER))
+                .andReturn().getResponse().getStatus();
     }
 
     @Test

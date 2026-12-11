@@ -59,8 +59,11 @@ public class RecruiterReviewService {
             Long applicationId,
             RecruiterReviewActionType actionType,
             String note) {
-        InternshipApplication application = findApplication(applicationId);
-        verifyVacancyOwnership(recruiterId, application.getVacancyId());
+        Long vacancyId = applicationRepository.findVacancyIdByApplicationId(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found: " + applicationId));
+        verifyVacancyOwnership(recruiterId, vacancyId);
+        InternshipApplication application = applicationRepository.findByIdForReview(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found: " + applicationId));
 
         RecruiterReviewAction action = reviewActions.get(actionType);
         if (action == null) {

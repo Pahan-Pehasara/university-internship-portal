@@ -57,7 +57,8 @@ class RecruiterReviewServiceTest {
     @Test
     void shortlistAndOfferValidTransitionsRecordHistory() {
         InternshipApplication app = new InternshipApplication("10", 100L);
-        when(applicationRepository.findById(1L)).thenReturn(Optional.of(app));
+        when(applicationRepository.findVacancyIdByApplicationId(1L)).thenReturn(Optional.of(100L));
+        when(applicationRepository.findByIdForReview(1L)).thenReturn(Optional.of(app));
         when(listingsVacancyClient.getVacancyDetails(100L)).thenReturn(
                 new ListingsVacancyClient.VacancyDetails(100L, 2L, "PUBLISHED", LocalDate.now().plusDays(10), true, null));
         when(applicationRepository.save(any(InternshipApplication.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -77,8 +78,7 @@ class RecruiterReviewServiceTest {
 
     @Test
     void rejectActionFromDifferentRecruiterThrowsForbidden() {
-        InternshipApplication app = new InternshipApplication("10", 100L);
-        when(applicationRepository.findById(1L)).thenReturn(Optional.of(app));
+        when(applicationRepository.findVacancyIdByApplicationId(1L)).thenReturn(Optional.of(100L));
         when(listingsVacancyClient.getVacancyDetails(100L)).thenReturn(
                 new ListingsVacancyClient.VacancyDetails(100L, 2L, "PUBLISHED", LocalDate.now().plusDays(10), true, null));
 
@@ -93,7 +93,8 @@ class RecruiterReviewServiceTest {
     @Test
     void offerDirectlyFromSubmittedThrowsInvalidStatusTransition() {
         InternshipApplication app = new InternshipApplication("10", 100L);
-        when(applicationRepository.findById(1L)).thenReturn(Optional.of(app));
+        when(applicationRepository.findVacancyIdByApplicationId(1L)).thenReturn(Optional.of(100L));
+        when(applicationRepository.findByIdForReview(1L)).thenReturn(Optional.of(app));
         when(listingsVacancyClient.getVacancyDetails(100L)).thenReturn(
                 new ListingsVacancyClient.VacancyDetails(100L, 2L, "PUBLISHED", LocalDate.now().plusDays(10), true, null));
 
