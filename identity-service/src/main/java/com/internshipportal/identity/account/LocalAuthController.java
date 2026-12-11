@@ -10,7 +10,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.List;
@@ -25,9 +25,9 @@ import java.security.MessageDigest;
 
 @Profile("local-auth")
 @RestController
-@RequestMapping("/api/auth")
 public class LocalAuthController {
 
+    private static final String AUTH_PATH = "/api/auth";
     private static final String SIGNED_IN_USER = "signedInUser";
 
     private final PasswordEncoder passwordEncoder;
@@ -52,7 +52,7 @@ public class LocalAuthController {
                         passwordEncoder.encode(demoPassword), Role.COORDINATOR));
     }
 
-    @PostMapping(path = "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(path = AUTH_PATH + "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
     public SignedInUser login(
             @RequestBody LoginRequest login, HttpServletRequest request) {
         if (login.email() == null || login.password() == null
@@ -74,7 +74,7 @@ public class LocalAuthController {
         return user;
     }
 
-@GetMapping("/me")
+@GetMapping(AUTH_PATH + "/me")
 public SignedInUser me(HttpServletRequest request) {
     HttpSession session = request.getSession(false);
 
@@ -90,7 +90,7 @@ public SignedInUser me(HttpServletRequest request) {
     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
 }
 
-@PostMapping("/logout")
+@PostMapping(AUTH_PATH + "/logout")
 @ResponseStatus(HttpStatus.NO_CONTENT)
 public void logout(HttpServletRequest request) {
     HttpSession session = request.getSession(false);
@@ -99,7 +99,21 @@ public void logout(HttpServletRequest request) {
         session.invalidate();
     }
 }
-@GetMapping("/recruiters/pending")
+
+@GetMapping("/api/internal/students")
+public List<StudentSummary> studentCohort(HttpServletRequest request) {
+    requireCoordinator(request);
+    return accounts.values().stream()
+            .filter(account -> account.getRole() == Role.STUDENT)
+            .sorted(Comparator.comparingLong(Account::getUserId))
+            .map(account -> new StudentSummary(
+                    account.getUserId(), "Student " + account.getUserId(), account.getEmail()))
+            .toList();
+}
+
+public record StudentSummary(long id, String fullName, String email) {}
+
+@GetMapping(AUTH_PATH + "/recruiters/pending")
 public List<SignedInUser> pendingRecruiters(HttpServletRequest request) {
     requireCoordinator(request);
 
@@ -112,7 +126,7 @@ public List<SignedInUser> pendingRecruiters(HttpServletRequest request) {
 }
 
 @PostMapping(
-        path = "/recruiters/{userId}/approve",
+        path = AUTH_PATH + "/recruiters/{userId}/approve",
         consumes = MediaType.APPLICATION_JSON_VALUE)
 public SignedInUser approveRecruiter(
         @PathVariable("userId") long userId, HttpServletRequest request) {
@@ -123,7 +137,7 @@ public SignedInUser approveRecruiter(
     recruiter.approveRecruiter();
     return toSignedInUser(recruiter);
 }
-@GetMapping("/recruiters/{userId}/approval-status")
+@GetMapping(AUTH_PATH + "/recruiters/{userId}/approval-status")
 public RecruiterApprovalResponse recruiterApprovalStatus(
         @PathVariable("userId") long userId,
         @RequestHeader(value = "X-Listings-Api-Key", required = false) String suppliedKey) {

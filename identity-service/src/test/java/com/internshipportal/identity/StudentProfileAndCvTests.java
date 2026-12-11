@@ -48,6 +48,22 @@ class StudentProfileAndCvTests {
     }
 
     @Test
+    void onlyCoordinatorCanReadStudentCohort() throws Exception {
+        String path = "/api/internal/students";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).session((org.springframework.mock.web.MockHttpSession) login("student@example.com")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).session((org.springframework.mock.web.MockHttpSession) login("recruiter@example.com")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).session((org.springframework.mock.web.MockHttpSession) login("coordinator@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].fullName").isNotEmpty())
+                .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+    }
+
+    @Test
     void studentCanCreateAndReadOwnProfile() throws Exception {
         HttpSession session = login("student@example.com");
         String json = "{\"programme\":\"BSc Software Engineering\",\"skills\":[\"Java\",\"Spring Boot\"],\"phone\":\"+94771234567\",\"contactEmail\":\"student@example.com\"}";
