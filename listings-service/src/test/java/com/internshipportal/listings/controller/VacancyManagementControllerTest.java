@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -109,6 +110,29 @@ class VacancyManagementControllerTest {
     }
 
     @Test
+    void ownVacanciesEndpointUsesTheSignedInRecruiter() throws Exception {
+        long draftId = createDraft();
+        mvc.perform(get(VACANCIES + "/me").cookie(OWNER_SESSION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(draftId))
+                .andExpect(jsonPath("$[0].status").value("DRAFT"));
+        mvc.perform(get(VACANCIES + "/me").cookie(new Cookie("IDENTITYSESSION", "other-recruiter")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(VACANCIES + "/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void overlongTitleReturnsAFieldError() throws Exception {
+        mvc.perform(post(VACANCIES).cookie(OWNER_SESSION)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(vacancyRequest("A".repeat(256))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.title").value("Title cannot exceed 255 characters"));
+    }
+
+    @Test
     void recruiterCannotEditAnotherRecruitersDraft() throws Exception {
         long draftId = createDraft();
 
@@ -135,7 +159,8 @@ class VacancyManagementControllerTest {
         mvc.perform(post(VACANCIES).cookie(OWNER_SESSION)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(vacancyRequest("Software Intern", "Java", "Colombo", LocalDate.now().minusDays(1))))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.applicationDeadline").exists());
     }
 
     @Test

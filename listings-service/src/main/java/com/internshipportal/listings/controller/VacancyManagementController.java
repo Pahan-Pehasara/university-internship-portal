@@ -1,9 +1,16 @@
 
 package com.internshipportal.listings.controller;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -34,10 +41,11 @@ public class VacancyManagementController {
     }
 
     // Verify logged-in user is a recruiter
-    private Long getRecruiterId(String sessionCookie) {
+    private Long getRecruiterId(String sessionId) {
 
         IdentitySessionClient.AuthenticatedUser user =
-                identitySessionClient.getCurrentUser(sessionCookie);
+                identitySessionClient.getCurrentUser(
+                        sessionId == null ? null : "IDENTITYSESSION=" + sessionId);
 
         if (!"RECRUITER".equals(user.role())) {
             throw new ResponseStatusException(
@@ -47,6 +55,28 @@ public class VacancyManagementController {
 
         return user.userId();
     }
+
+    @GetMapping("/me")
+    public List<Vacancy> listVacancies(
+            @CookieValue(name = "IDENTITYSESSION", required = false) String sessionId) {
+        return managementService.listVacancies(getRecruiterId(sessionId));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<VacancyValidationError> handleValidation(MethodArgumentNotValidException error) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        error.getBindingResult().getFieldErrors()
+                .forEach(field -> fields.putIfAbsent(field.getField(), field.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(new VacancyValidationError("Check the highlighted fields", fields));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> handleActionError(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode())
+                .body(Map.of("message", error.getReason() == null ? "Vacancy request failed" : error.getReason()));
+    }
+
+    public record VacancyValidationError(String message, Map<String, String> fieldErrors) {}
 
     // Create vacancy
     @PostMapping
@@ -60,10 +90,7 @@ public class VacancyManagementController {
             @Valid @RequestBody
             VacancyManagementService.CreateVacancyRequest request) {
 
-        Long recruiterId = getRecruiterId(
-                sessionCookie == null
-                        ? null
-                        : "IDENTITYSESSION=" + sessionCookie);
+        Long recruiterId = getRecruiterId(sessionCookie);
 
         Vacancy vacancy =
                 managementService.createVacancy(recruiterId, request);
@@ -87,10 +114,7 @@ public class VacancyManagementController {
             @Valid @RequestBody
             VacancyManagementService.UpdateVacancyRequest request) {
 
-        Long recruiterId = getRecruiterId(
-                sessionCookie == null
-                        ? null
-                        : "IDENTITYSESSION=" + sessionCookie);
+        Long recruiterId = getRecruiterId(sessionCookie);
 
         return ResponseEntity.ok(
                 managementService.updateVacancy(
@@ -110,10 +134,7 @@ public class VacancyManagementController {
 
             @PathVariable Long vacancyId) {
 
-        Long recruiterId = getRecruiterId(
-                sessionCookie == null
-                        ? null
-                        : "IDENTITYSESSION=" + sessionCookie);
+        Long recruiterId = getRecruiterId(sessionCookie);
 
         return ResponseEntity.ok(
                 managementService.publishVacancy(
@@ -132,10 +153,7 @@ public class VacancyManagementController {
 
             @PathVariable Long vacancyId) {
 
-        Long recruiterId = getRecruiterId(
-                sessionCookie == null
-                        ? null
-                        : "IDENTITYSESSION=" + sessionCookie);
+        Long recruiterId = getRecruiterId(sessionCookie);
 
         return ResponseEntity.ok(
                 managementService.closeVacancy(

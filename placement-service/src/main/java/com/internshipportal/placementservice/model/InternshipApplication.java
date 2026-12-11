@@ -5,10 +5,10 @@ import java.time.Instant;
 
 @Entity
 @Table(
-        name = "internship_applications",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_student_vacancy", columnNames = {"student_id", "vacancy_id"})
-        }
+    name = "internship_applications",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_student_vacancy", columnNames = {"student_id", "vacancy_id"})
+    }
 )
 public class InternshipApplication {
 
@@ -25,25 +25,47 @@ public class InternshipApplication {
     @Column(name = "status", nullable = false, length = 32)
     private String status;
 
+    @Column(name = "recruiter_note", length = 500)
+    private String recruiterNote;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    // T07: time of the last status change, used by the 7-day follow-up rule.
     @Column(name = "status_updated_at")
     private Instant statusUpdatedAt;
+
+    public InternshipApplication() {
+    }
+
+    public InternshipApplication(String studentId, Long vacancyId) {
+        this.studentId = studentId;
+        this.vacancyId = vacancyId;
+        this.status = ApplicationStatus.SUBMITTED.name();
+        this.statusUpdatedAt = Instant.now();
+    }
 
     @PrePersist
     protected void onCreate() {
         if (this.status == null || this.status.isBlank()) {
-            this.status = "SUBMITTED";
+            this.status = ApplicationStatus.SUBMITTED.name();
         }
+        Instant now = Instant.now();
         if (this.createdAt == null) {
-            this.createdAt = Instant.now();
+            this.createdAt = now;
         }
-        // T07: a new application starts with its creation time.
         if (this.statusUpdatedAt == null) {
-            this.statusUpdatedAt = this.createdAt;
+            this.statusUpdatedAt = now;
         }
+    }
+
+    public ApplicationStatus getStatusEnum() {
+        return ApplicationStatus.valueOf(this.status);
+    }
+
+    public void applyStatusTransition(ApplicationStatus nextStatus, String note) {
+        this.status = nextStatus.name();
+        this.recruiterNote = note;
+        this.statusUpdatedAt = Instant.now();
     }
 
     public Long getId() { return id; }
@@ -53,9 +75,7 @@ public class InternshipApplication {
     public void setVacancyId(Long vacancyId) { this.vacancyId = vacancyId; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getRecruiterNote() { return recruiterNote; }
     public Instant getCreatedAt() { return createdAt; }
-
-    // T07
     public Instant getStatusUpdatedAt() { return statusUpdatedAt; }
-    public void setStatusUpdatedAt(Instant statusUpdatedAt) { this.statusUpdatedAt = statusUpdatedAt; }
 }

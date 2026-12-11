@@ -2,6 +2,7 @@
 package com.internshipportal.listings.service;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,11 @@ public class VacancyManagementService {
 
         this.vacancyRepository = vacancyRepository;
         this.identityApprovalClient = identityApprovalClient;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Vacancy> listVacancies(Long recruiterId) {
+        return vacancyRepository.findAllByOwnerIdOrderByIdDesc(recruiterId);
     }
 
     // Create a new vacancy
@@ -156,15 +162,18 @@ public class VacancyManagementService {
     public record CreateVacancyRequest(
 
             @NotBlank(message = "Title is required")
+            @Size(max = 255, message = "Title cannot exceed 255 characters")
             String title,
 
             @Size(max = 2000, message = "Description cannot exceed 2000 characters")
             String description,
 
             @NotBlank(message = "Required skills are required")
+            @Size(max = 255, message = "Required skills cannot exceed 255 characters")
             String requiredSkills,
 
             @NotBlank(message = "Location is required")
+            @Size(max = 255, message = "Location cannot exceed 255 characters")
             String location,
 
             @NotNull(message = "Work mode is required")
@@ -180,15 +189,18 @@ public class VacancyManagementService {
     public record UpdateVacancyRequest(
 
             @NotBlank(message = "Title is required")
+            @Size(max = 255, message = "Title cannot exceed 255 characters")
             String title,
 
             @Size(max = 2000, message = "Description cannot exceed 2000 characters")
             String description,
 
             @NotBlank(message = "Required skills are required")
+            @Size(max = 255, message = "Required skills cannot exceed 255 characters")
             String requiredSkills,
 
             @NotBlank(message = "Location is required")
+            @Size(max = 255, message = "Location cannot exceed 255 characters")
             String location,
 
             @NotNull(message = "Work mode is required")

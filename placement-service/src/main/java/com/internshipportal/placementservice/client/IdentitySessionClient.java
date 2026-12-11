@@ -1,7 +1,8 @@
 package com.internshipportal.placementservice.client;
 
-import java.time.Duration;
-
+import com.internshipportal.placementservice.exception.ExternalServiceUnavailableException;
+import com.internshipportal.placementservice.exception.ForbiddenException;
+import com.internshipportal.placementservice.exception.UnauthorizedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Duration;
 
 @Component
 public class IdentitySessionClient {
@@ -29,6 +32,35 @@ public class IdentitySessionClient {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required");
         }
 
+        AuthenticatedUser user = fetchAuthenticatedUser(sessionCookie);
+        if (!"STUDENT".equals(user.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Student access required");
+        }
+        return user.userId();
+    }
+
+    public long requireRecruiter(String sessionCookie) {
+        if (sessionCookie == null || sessionCookie.isBlank()) {
+            throw new UnauthorizedException("Login required");
+        }
+
+        AuthenticatedUser user;
+        try {
+            user = fetchAuthenticatedUser(sessionCookie);
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode().equals(HttpStatus.UNAUTHORIZED)) {
+                throw new UnauthorizedException("Invalid or expired session");
+            }
+            throw new ExternalServiceUnavailableException(ex.getReason(), ex);
+        }
+
+        if (!"RECRUITER".equals(user.role())) {
+            throw new ForbiddenException("Only recruiters can review applications");
+        }
+        return user.userId();
+    }
+
+    private AuthenticatedUser fetchAuthenticatedUser(String sessionCookie) {
         AuthenticatedUser user;
         try {
             user = restClient.get()
@@ -49,10 +81,7 @@ public class IdentitySessionClient {
                 || user.role() == null || user.role().isBlank()) {
             throw identityUnavailable(null);
         }
-        if (!"STUDENT".equals(user.role())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Student access required");
-        }
-        return user.userId();
+        return user;
     }
 
     private ResponseStatusException identityUnavailable(RestClientException exception) {
@@ -60,5 +89,5 @@ public class IdentitySessionClient {
                 HttpStatus.SERVICE_UNAVAILABLE, "Unable to verify session with Identity Service", exception);
     }
 
-    private record AuthenticatedUser(Long userId, String role) {}
+    public record AuthenticatedUser(Long userId, String role) {}
 }
