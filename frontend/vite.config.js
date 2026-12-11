@@ -5,8 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/api/auth': 'http://127.0.0.1:8081',
       '/api/vacancies': 'http://localhost:8082',
-       '/api/auth': 'http://127.0.0.1:8081',
     },
   },
 })
