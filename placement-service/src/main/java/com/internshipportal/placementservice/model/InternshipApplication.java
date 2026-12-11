@@ -78,4 +78,5 @@ public class InternshipApplication {
     public String getRecruiterNote() { return recruiterNote; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getStatusUpdatedAt() { return statusUpdatedAt; }
+    public void setStatusUpdatedAt(Instant statusUpdatedAt) { this.statusUpdatedAt = statusUpdatedAt; }
 }
