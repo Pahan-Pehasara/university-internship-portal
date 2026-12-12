@@ -4,6 +4,7 @@ import Vacancies from './pages/student/Vacancies'
 import Applications from './pages/student/Applications'
 import Offers from './pages/student/Offers'
 import Profile from './pages/student/Profile'
+import CoordinatorWorkspace from './pages/coordinator/CoordinatorWorkspace'
 import RecruiterWorkspace from './pages/recruiter/Workspace'
 import Dashboard from './pages/recruiter/Dashboard'
 import RecruiterVacancies from './pages/recruiter/Vacancies'
@@ -32,6 +33,7 @@ export default function App() {
         <NavLink to="/student/applications">Applications</NavLink>
         <NavLink to="/student/offers">Offers</NavLink>
         <NavLink to="/student/profile">Profile</NavLink>
+        <NavLink to="/coordinator">Coordinator</NavLink>
         <NavLink to="/recruiter/dashboard">Recruiter workspace</NavLink>
       </nav>
       <main>
@@ -47,6 +49,7 @@ export default function App() {
             <Route path="applicants" element={<Applicants />} />
           </Route>
           <Route path="*" element={<Navigate to="/student/vacancies" replace />} />
+          <Route path="/coordinator" element={<CoordinatorWorkspace />} />
         </Routes>
       </main>
     </BrowserRouter>

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -89,18 +90,28 @@ public SignedInUser me(HttpServletRequest request) {
     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
 }
 
-    @GetMapping("/api/internal/students")
-    public List<StudentSummary> studentCohort(HttpServletRequest request) {
-        requireCoordinator(request);
-        return accounts.values().stream()
-                .filter(account -> account.getRole() == Role.STUDENT)
-                .sorted(Comparator.comparingLong(Account::getUserId))
-                .map(account -> new StudentSummary(
-                        account.getUserId(), "Student " + account.getUserId(), account.getEmail()))
-                .toList();
-    }
+@PostMapping(AUTH_PATH + "/logout")
+@ResponseStatus(HttpStatus.NO_CONTENT)
+public void logout(HttpServletRequest request) {
+    HttpSession session = request.getSession(false);
 
-    public record StudentSummary(long id, String fullName, String email) {}
+    if (session != null) {
+        session.invalidate();
+    }
+}
+
+@GetMapping("/api/internal/students")
+public List<StudentSummary> studentCohort(HttpServletRequest request) {
+    requireCoordinator(request);
+    return accounts.values().stream()
+            .filter(account -> account.getRole() == Role.STUDENT)
+            .sorted(Comparator.comparingLong(Account::getUserId))
+            .map(account -> new StudentSummary(
+                    account.getUserId(), "Student " + account.getUserId(), account.getEmail()))
+            .toList();
+}
+
+public record StudentSummary(long id, String fullName, String email) {}
 
 @GetMapping(AUTH_PATH + "/recruiters/pending")
 public List<SignedInUser> pendingRecruiters(HttpServletRequest request) {

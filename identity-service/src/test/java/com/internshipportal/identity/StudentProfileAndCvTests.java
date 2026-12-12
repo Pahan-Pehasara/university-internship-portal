@@ -2,6 +2,8 @@ package com.internshipportal.identity;
 
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -45,6 +48,20 @@ class StudentProfileAndCvTests {
                 .content("{\"email\":\"" + email + "\",\"password\":\"fictional-test-password\"}"))
                 .andExpect(status().isOk()).andReturn();
         return result.getRequest().getSession(false);
+    }
+
+    @Test
+    void coordinatorLogoutInvalidatesSession() throws Exception {
+        MockHttpSession session = (MockHttpSession) login("coordinator@example.com");
+        mvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/auth/logout").session(session))
+                .andExpect(status().isNoContent());
+        assertTrue(session.isInvalid());
+
+        mvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
