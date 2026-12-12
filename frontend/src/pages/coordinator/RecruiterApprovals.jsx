@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { getPendingRecruiters, approveRecruiter } from '../../services/coordinatorApi'
+import { getPendingRecruiters, approveRecruiter, isCoordinatorSessionError } from '../../services/coordinatorApi'
 
-export default function RecruiterApprovals() {
+export default function RecruiterApprovals({ onSessionExpired }) {
   const [recruiters, setRecruiters] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [approvingId, setApprovingId] = useState(null)
 
-    useEffect(() => {
+  useEffect(() => {
     let active = true
 
     async function loadRecruiters() {
@@ -20,7 +20,11 @@ export default function RecruiterApprovals() {
         }
       } catch (err) {
         if (active) {
-          setError(err.message)
+          if (isCoordinatorSessionError(err)) {
+            onSessionExpired()
+          } else {
+            setError(err.message)
+          }
         }
       } finally {
         if (active) {
@@ -34,9 +38,11 @@ export default function RecruiterApprovals() {
     return () => {
       active = false
     }
-  }, [])
+  }, [onSessionExpired])
 
-    async function handleApprove(userId) {
+  async function handleApprove(userId) {
+    if (approvingId !== null) return
+
     setApprovingId(userId)
     setError('')
     setMessage('')
@@ -54,16 +60,24 @@ export default function RecruiterApprovals() {
         const updatedRecruiters = await getPendingRecruiters()
         setRecruiters(updatedRecruiters)
       } catch (err) {
-        setError(`Approval succeeded, but the list could not refresh: ${err.message}`)
+        if (isCoordinatorSessionError(err)) {
+          onSessionExpired()
+        } else {
+          setError(`Approval succeeded, but the list could not refresh: ${err.message}`)
+        }
       }
     } catch (err) {
-      setError(err.message)
+      if (isCoordinatorSessionError(err)) {
+        onSessionExpired()
+      } else {
+        setError(err.message)
+      }
     } finally {
       setApprovingId(null)
     }
   }
 
-    return (
+  return (
     <section className="recruiter-approvals">
       <h1>Recruiter Approvals</h1>
 

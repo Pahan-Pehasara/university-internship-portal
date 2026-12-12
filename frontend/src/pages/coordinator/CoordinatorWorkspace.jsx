@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loginCoordinator, getCurrentUser, logoutCoordinator } from '../../services/coordinatorApi'
 import RecruiterApprovals from './RecruiterApprovals'
 import PlacementManagement from './PlacementManagement'
@@ -13,7 +13,12 @@ export default function CoordinatorWorkspace() {
   const [loggingIn, setLoggingIn] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
-    useEffect(() => {
+  const handleSessionExpired = useCallback(() => {
+    setUser(null)
+    setError('Your coordinator session ended. Sign in again.')
+  }, [])
+
+  useEffect(() => {
     let active = true
 
     async function verifySession() {
@@ -32,7 +37,7 @@ export default function CoordinatorWorkspace() {
         if (active) {
           setUser(null)
 
-          if (!err.message.endsWith('(401)')) {
+          if (err.status !== 401) {
             setError(err.message)
           }
         }
@@ -50,7 +55,7 @@ export default function CoordinatorWorkspace() {
     }
   }, [])
 
-    async function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault()
     setLoggingIn(true)
     setError('')
@@ -86,7 +91,7 @@ export default function CoordinatorWorkspace() {
       setLoggingOut(false)
     }
   }
-    if (loading) {
+  if (loading) {
     return <p>Checking login session...</p>
   }
 
@@ -95,7 +100,7 @@ export default function CoordinatorWorkspace() {
       <section className="coordinator-workspace">
         <h1>Coordinator Workspace</h1>
         <p>Signed in as: {user.email}</p>
-                <button
+        <button
           type="button"
           className="coordinator-login-button"
           onClick={handleLogout}
@@ -110,8 +115,8 @@ export default function CoordinatorWorkspace() {
           </p>
         )}
 
-        <RecruiterApprovals />
-        <PlacementManagement />
+        <RecruiterApprovals onSessionExpired={handleSessionExpired} />
+        <PlacementManagement onSessionExpired={handleSessionExpired} />
       </section>
     )
   }

@@ -8,10 +8,11 @@ import {
   getAcceptedOffers,
   getConfirmedPlacements,
   getFollowUpQueue,
-  confirmPlacement
+  confirmPlacement,
+  isCoordinatorSessionError
 } from '../../services/coordinatorApi'
 
-export default function PlacementManagement() {
+export default function PlacementManagement({ onSessionExpired }) {
   const [offers, setOffers] = useState([])
   const [placements, setPlacements] = useState([])
   const [students, setStudents] = useState([])
@@ -28,7 +29,7 @@ export default function PlacementManagement() {
 
   const requestId = useRef(0)
 
-   const loadPlacementData = useCallback(() => {
+  const loadPlacementData = useCallback(() => {
     return Promise.allSettled([
       getAcceptedOffers(),
       getConfirmedPlacements(),
@@ -37,6 +38,11 @@ export default function PlacementManagement() {
   }, [])
 
   const applyPlacementResults = useCallback((results) => {
+    if (results.some(result => result.status === 'rejected' && isCoordinatorSessionError(result.reason))) {
+      onSessionExpired()
+      return
+    }
+
     if (results[0].status === 'fulfilled') {
       setOffers(results[0].value)
     } else {
@@ -56,7 +62,7 @@ export default function PlacementManagement() {
     }
 
     setLoading(false)
-  }, [])
+  }, [onSessionExpired])
 
   useEffect(() => {
     const currentRequest = ++requestId.current
@@ -102,7 +108,11 @@ export default function PlacementManagement() {
 
       await refreshPlacementData()
     } catch (err) {
-      setConfirmationError(err.message)
+      if (isCoordinatorSessionError(err)) {
+        onSessionExpired()
+      } else {
+        setConfirmationError(err.message)
+      }
     } finally {
       setConfirmingId(null)
     }

@@ -1,122 +1,67 @@
-export async function getPendingRecruiters() {
-  const response = await fetch('/api/auth/recruiters/pending', {
-    method: 'GET',
-    credentials: 'same-origin'
-  })
+async function request(path, failure, options) {
+  const response = await fetch(path, { credentials: 'same-origin', ...options })
 
   if (!response.ok) {
-    throw new Error(`Unable to load pending recruiters (${response.status})`)
+    const body = response.headers.get('content-type')?.includes('json')
+      ? await response.json().catch(() => null)
+      : null
+    const message = body?.detail || body?.message
+    const error = new Error(message || `${failure} (${response.status})`)
+    error.status = response.status
+    throw error
   }
 
-  return response.json()
+  if (response.status !== 204) {
+    return response.json()
+  }
 }
 
-export async function loginCoordinator(email, password) {
-  const response = await fetch('/api/auth/login', {
+export function isCoordinatorSessionError(error) {
+  return error.status === 401 || error.status === 403
+}
+
+export function getPendingRecruiters() {
+  return request('/api/auth/recruiters/pending', 'Unable to load pending recruiters')
+}
+
+export function loginCoordinator(email, password) {
+  return request('/api/auth/login', 'Login failed', {
     method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password })
   })
-
-  if (!response.ok) {
-    throw new Error(`Login failed (${response.status})`)
-  }
-
-  return response.json()
 }
 
-export async function getCurrentUser() {
-  const response = await fetch('/api/auth/me', {
-    method: 'GET',
-    credentials: 'same-origin'
-  })
-
-  if (!response.ok) {
-    throw new Error(`Unable to verify session (${response.status})`)
-  }
-
-  return response.json()
+export function getCurrentUser() {
+  return request('/api/auth/me', 'Unable to verify session')
 }
 
-export async function approveRecruiter(userId) {
-  const response = await fetch(`/api/auth/recruiters/${userId}/approve`, {
+export function approveRecruiter(userId) {
+  return request(`/api/auth/recruiters/${userId}/approve`, 'Recruiter approval failed', {
     method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({})
   })
-
-  if (!response.ok) {
-    throw new Error(`Recruiter approval failed (${response.status})`)
-  }
-
-  return response.json()
 }
 
-export async function logoutCoordinator() {
-  const response = await fetch('/api/auth/logout', {
-    method: 'POST',
-    credentials: 'same-origin'
-  })
-
-  if (!response.ok) {
-    throw new Error(`Logout failed (${response.status})`)
-  }
+export function logoutCoordinator() {
+  return request('/api/auth/logout', 'Logout failed', { method: 'POST' })
 }
 
-export async function getAcceptedOffers() {
-  const response = await fetch('/api/placements/accepted', {
-    method: 'GET',
-    credentials: 'same-origin'
-  })
-
-  if (!response.ok) {
-    throw new Error(`Unable to load accepted offers (${response.status})`)
-  }
-
-  return response.json()
+export function getAcceptedOffers() {
+  return request('/api/placements/accepted', 'Unable to load accepted offers')
 }
 
-export async function getConfirmedPlacements() {
-  const response = await fetch('/api/placements/confirmed', {
-    method: 'GET',
-    credentials: 'same-origin'
-  })
-
-  if (!response.ok) {
-    throw new Error(`Unable to load confirmed placements (${response.status})`)
-  }
-
-  return response.json()
+export function getConfirmedPlacements() {
+  return request('/api/placements/confirmed', 'Unable to load confirmed placements')
 }
 
-export async function confirmPlacement(applicationId) {
-  const response = await fetch(`/api/placements/${applicationId}/confirm`, {
-    method: 'POST',
-    credentials: 'same-origin'
+export function confirmPlacement(applicationId) {
+  return request(`/api/placements/${applicationId}/confirm`, 'Placement confirmation failed', {
+    method: 'POST'
   })
-
-  if (!response.ok) {
-    throw new Error(`Placement confirmation failed (${response.status})`)
-  }
-
-  return response.json()
 }
 
-export async function getFollowUpQueue() {
-  const response = await fetch('/api/placements/follow-up', {
-    method: 'GET',
-    credentials: 'same-origin'
-  })
-
-  if (!response.ok) {
-    throw new Error(`Unable to load follow-up queue (${response.status})`)
-  }
-
-  return response.json()
+export function getFollowUpQueue() {
+  return request('/api/placements/follow-up', 'Unable to load follow-up queue')
 }
