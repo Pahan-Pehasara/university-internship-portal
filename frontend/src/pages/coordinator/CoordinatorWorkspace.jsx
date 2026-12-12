@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loginCoordinator, getCurrentUser, logoutCoordinator } from '../../services/coordinatorApi'
 import RecruiterApprovals from './RecruiterApprovals'
+import PlacementManagement from './PlacementManagement'
 import './Coordinator.css'
 
 export default function CoordinatorWorkspace() {
@@ -110,6 +111,7 @@ export default function CoordinatorWorkspace() {
         )}
 
         <RecruiterApprovals />
+        <PlacementManagement />
       </section>
     )
   }

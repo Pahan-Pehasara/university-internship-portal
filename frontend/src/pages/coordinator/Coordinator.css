@@ -259,3 +259,186 @@
     font-size: 13px;
   }
 }
+
+/* Placement Management */
+
+.placement-management {
+  width: 100%;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+.placement-management > h1 {
+  color: #1f3a5f;
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 24px;
+}
+
+.placement-management .placement-section {
+  width: 100%;
+  padding: 24px 0;
+  border-bottom: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+.placement-management .placement-section:last-child {
+  border-bottom: none;
+}
+
+.placement-section > h2 {
+  color: #1f3a5f;
+  font-size: 26px;
+  margin: 0 0 12px;
+}
+
+.placement-section > p {
+  color: #64748b;
+  font-size: 15px;
+  margin-bottom: 20px;
+}
+
+.placement-management .placement-summary-card,
+.placement-management .placement-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(31, 58, 95, 0.06);
+  box-sizing: border-box;
+}
+
+.placement-summary-card p {
+  color: #334155;
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+
+.placement-summary-card h3 {
+  color: #1f3a5f;
+  font-size: 32px;
+  font-weight: 700;
+  margin: 8px 0 0;
+}
+
+.placement-card h3 {
+  color: #1f3a5f;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.placement-card p {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.placement-management .placement-button {
+  background: #1f3a5f;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.placement-button:hover:not(:disabled) {
+  background: #162c49;
+}
+
+.placement-button:focus-visible {
+  outline: 2px solid #1f3a5f;
+  outline-offset: 3px;
+}
+
+.placement-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.placement-management .placement-status {
+  display: inline-block;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.placement-management .follow-up-reason {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  padding: 12px;
+  line-height: 1.6;
+}
+
+.placement-management .follow-up-status {
+  display: inline-block;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.placement-management .placement-success {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.placement-management .placement-error {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.placement-management .placement-empty {
+  color: #64748b;
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+@media (max-width: 600px) {
+  .placement-management > h1 {
+    font-size: 26px;
+  }
+
+  .placement-section > h2 {
+    font-size: 22px;
+  }
+
+  .placement-management .placement-summary-card,
+  .placement-management .placement-card {
+    padding: 16px;
+  }
+
+  .placement-management .placement-button {
+    width: 100%;
+  }
+}
