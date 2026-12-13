@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { request } from './api'
+import { request } from '../../services/api'
 
 export default function Workspace() {
   const [recruiter, setRecruiter] = useState(null)
@@ -10,6 +10,10 @@ export default function Workspace() {
   const sessionExpired = useCallback(() => {
     setRecruiter(null)
     setError('Your session expired. Sign in again to continue.')
+  }, [])
+
+  const setApproval = useCallback(status => {
+    setRecruiter(current => current ? { ...current, recruiterApprovalStatus: status } : current)
   }, [])
 
   useEffect(() => {
@@ -67,9 +71,9 @@ export default function Workspace() {
       <nav aria-label="Recruiter workspace">
         <NavLink to="/recruiter/dashboard">Dashboard</NavLink>
         <NavLink to="/recruiter/vacancies">Manage vacancies</NavLink>
-        <NavLink to="/recruiter/applicants">Applicant preview</NavLink>
+        <NavLink to="/recruiter/applicants">Review applicants</NavLink>
       </nav>
-      <Outlet context={{ recruiter, sessionExpired }} />
+      <Outlet context={{ recruiter, sessionExpired, setApproval }} />
     </section>
   )
 }

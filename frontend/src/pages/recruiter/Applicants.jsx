@@ -1,257 +1,127 @@
+import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { request } from '../../services/api'
 
-import { useState } from 'react';
-
-const sampleApplicants = [
-  {
-    id: 1,
-    studentName: 'Kasun Perera',
-    email: 'kasun@example.com',
-    vacancyTitle: 'Software Engineering Intern',
-    appliedDate: '2026-12-05',
-    status: 'SUBMITTED'
-  },
-  {
-    id: 2,
-    studentName: 'Amaya Fernando',
-    email: 'amaya@example.com',
-    vacancyTitle: 'Software Engineering Intern',
-    appliedDate: '2026-12-06',
-    status: 'SUBMITTED'
-  },
-  {
-    id: 3,
-    studentName: 'Nimal Silva',
-    email: 'nimal@example.com',
-    vacancyTitle: 'Frontend React Intern',
-    appliedDate: '2026-12-07',
-    status: 'SHORTLISTED'
-  },
-  {
-    id: 4,
-    studentName: 'Tharushi Jayawardena',
-    email: 'tharushi@example.com',
-    vacancyTitle: 'Frontend React Intern',
-    appliedDate: '2026-12-08',
-    status: 'SUBMITTED'
-  }
-];
+const actions = {
+  SUBMITTED: [['shortlist', 'Shortlist'], ['reject', 'Reject']],
+  SHORTLISTED: [['offer', 'Make offer'], ['reject', 'Reject']],
+}
 
 export default function Applicants() {
-  const [applicants, setApplicants] = useState(sampleApplicants)
-  const [message, setMessage] = useState('')
-  const [search, setSearch] = useState('')
+  const { sessionExpired } = useOutletContext()
+  const [vacancies, setVacancies] = useState(null)
+  const [vacancyId, setVacancyId] = useState('')
+  const [error, setError] = useState('')
+  const [refresh, setRefresh] = useState(0)
 
-  // Update applicant status
-  function updateStatus(id, newStatus) {
-    const applicant = applicants.find(
-      item => item.id === id
-    );
+  useEffect(() => {
+    const controller = new AbortController()
+    request('/api/vacancies/me', { signal: controller.signal })
+      .then(data => {
+        if (controller.signal.aborted) return
+        setVacancies(data)
+        setVacancyId(data.length ? String(data[0].id) : '')
+      })
+      .catch(reason => {
+        if (controller.signal.aborted) return
+        if (reason.status === 401 || reason.status === 403) sessionExpired()
+        else setError(reason.message)
+      })
+    return () => controller.abort()
+  }, [refresh, sessionExpired])
 
-    if (!applicant) return;
-
-    setApplicants(previous =>
-      previous.map(item =>
-        item.id === id
-          ? { ...item, status: newStatus }
-          : item
-      )
-    );
-
-    setMessage(
-      `${applicant.studentName}: preview status changed to ${newStatus}.`
-    );
+  function retry() {
+    setError('')
+    setRefresh(value => value + 1)
   }
 
-  // Applicant statistics
-  const totalApplicants = applicants.length;
+  return (
+    <section>
+      <h1>Review applicants</h1>
+      {error && <p role="alert">{error} <button type="button" onClick={retry}>Retry</button></p>}
+      {!vacancies && !error && <p role="status">Loading vacancies…</p>}
+      {vacancies?.length === 0 && <p>You have no vacancies to review yet.</p>}
+      {vacancies?.length > 0 && (
+        <label>
+          Your vacancy
+          <select value={vacancyId} onChange={event => setVacancyId(event.target.value)}>
+            {vacancies.map(vacancy => <option value={vacancy.id} key={vacancy.id}>{vacancy.title} (#{vacancy.id})</option>)}
+          </select>
+        </label>
+      )}
+      {vacancyId && <ApplicantList key={vacancyId} vacancyId={vacancyId} sessionExpired={sessionExpired} />}
+    </section>
+  )
+}
 
-  const shortlisted = applicants.filter(
-    item => item.status === 'SHORTLISTED'
-  ).length;
+function ApplicantList({ vacancyId, sessionExpired }) {
+  const [applicants, setApplicants] = useState(null)
+  const [refresh, setRefresh] = useState(0)
+  const [loadError, setLoadError] = useState('')
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [busyId, setBusyId] = useState(null)
 
-  const rejected = applicants.filter(
-    item => item.status === 'REJECTED'
-  ).length;
+  useEffect(() => {
+    const controller = new AbortController()
+    request(`/api/recruiter/vacancies/${vacancyId}/applications`, { signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) setApplicants(data)
+      })
+      .catch(reason => {
+        if (controller.signal.aborted) return
+        if (reason.status === 401) sessionExpired()
+        else setLoadError(reason.message)
+      })
+    return () => controller.abort()
+  }, [vacancyId, refresh, sessionExpired])
 
-  const offers = applicants.filter(
-    item => item.status === 'OFFERED'
-  ).length;
+  function retry() {
+    setLoadError('')
+    setApplicants(null)
+    setRefresh(value => value + 1)
+  }
 
-  // Search applicants by name or email
-  const filteredApplicants = applicants.filter(item =>
-    item.studentName.toLowerCase().includes(search.toLowerCase()) ||
-    item.email.toLowerCase().includes(search.toLowerCase())
-  );
+  async function review(applicationId, action) {
+    if (busyId !== null) return
+    setBusyId(applicationId)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await request(`/api/recruiter/applications/${applicationId}/${action}`, { method: 'POST' })
+      setApplicants(current => current.map(item => item.id === updated.id ? updated : item))
+      setMessage(`Application #${updated.id} is now ${updated.status.toLowerCase()}.`)
+    } catch (reason) {
+      if (reason.status === 401) sessionExpired()
+      else {
+        setError(reason.message)
+        if (reason.status === 409) retry()
+      }
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   return (
-    <div style={{
-      maxWidth: '1100px',
-      margin: '30px auto',
-      padding: '20px'
-    }}>
-
-      <h1>Applicant review preview</h1>
-
-      <p>
-        Explore the applicant review workflow with sample applications.
-      </p>
-
-      <div style={{
-        background: '#fff3cd',
-        padding: '12px',
-        borderRadius: '6px',
-        marginBottom: '20px',
-        color: '#664d03'
-      }}>
-        Preview only. These actions affect sample data for this page and do not send offers. Live applicant review depends on the Placement Service.
-      </div>
-
-      {message && (
-        <div style={{
-          background: '#d1e7dd',
-          color: '#0f5132',
-          padding: '12px',
-          marginBottom: '20px',
-          borderRadius: '6px'
-        }}>
-          {message}
-        </div>
-      )}
-
-      {/* Applicant statistics */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-        gap: '15px',
-        marginBottom: '30px'
-      }}>
-
-        <div className="card">
-          <h3>Total Applicants</h3>
-          <h2>{totalApplicants}</h2>
-        </div>
-
-        <div className="card">
-          <h3>Shortlisted</h3>
-          <h2>{shortlisted}</h2>
-        </div>
-
-        <div className="card">
-          <h3>Rejected</h3>
-          <h2>{rejected}</h2>
-        </div>
-
-        <div className="card">
-          <h3>Sample offers</h3>
-          <h2>{offers}</h2>
-        </div>
-
-      </div>
-
-      <h2>Applications</h2>
-
-      {/* Search */}
-      <input
-        type="search"
-        placeholder="Search by student name or email..."
-        value={search}
-        onChange={event => setSearch(event.target.value)}
-        style={{
-          width: '100%',
-          maxWidth: '450px',
-          padding: '12px',
-          marginBottom: '20px',
-          borderRadius: '6px',
-          border: '1px solid #ccc'
-        }}
-      />
-
-      {filteredApplicants.length === 0 && (
-        <p>No applicants found.</p>
-      )}
-
-      {/* Applicant list */}
-      {filteredApplicants.map(applicant => (
-
-        <div
-          className="card"
-          key={applicant.id}
-          style={{
-            marginBottom: '20px',
-            padding: '20px'
-          }}
-        >
-
-          <h3>{applicant.studentName}</h3>
-
-          <p>
-            <strong>Email:</strong> {applicant.email}
-          </p>
-
-          <p>
-            <strong>Vacancy:</strong> {applicant.vacancyTitle}
-          </p>
-
-          <p>
-            <strong>Applied Date:</strong> {applicant.appliedDate}
-          </p>
-
-          <p>
-            <strong>Status:</strong>{' '}
-            <span style={{ fontWeight: 'bold' }}>
-              {applicant.status}
-            </span>
-          </p>
-
-          {applicant.status === 'SUBMITTED' && (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  updateStatus(applicant.id, 'SHORTLISTED')
-                }
-              >
-                Shortlist
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  updateStatus(applicant.id, 'REJECTED')
-                }
-                style={{ marginLeft: '10px' }}
-              >
-                Reject
-              </button>
-            </>
-          )}
-
-          {applicant.status === 'SHORTLISTED' && (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  updateStatus(applicant.id, 'OFFERED')
-                }
-              >
-                Preview offer
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  updateStatus(applicant.id, 'REJECTED')
-                }
-                style={{ marginLeft: '10px' }}
-              >
-                Reject
-              </button>
-            </>
-          )}
-
-        </div>
+    <>
+      {loadError && <p role="alert">{loadError} <button type="button" onClick={retry}>Retry</button></p>}
+      {!applicants && !loadError && <p role="status">Loading applicants…</p>}
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+      {applicants?.length === 0 && <p>No applicants for this vacancy yet.</p>}
+      {applicants?.map(application => (
+        <article className="card" key={application.id}>
+          <h3>Application #{application.id}</h3>
+          <p>Student #{application.studentId}</p>
+          <p>Status <strong>{application.status}</strong></p>
+          {application.createdAt && <p>Applied {new Date(application.createdAt).toLocaleString()}</p>}
+          {actions[application.status]?.map(([action, label]) => (
+            <button key={action} type="button" disabled={busyId !== null} onClick={() => review(application.id, action)}>
+              {label}
+            </button>
+          ))}
+        </article>
       ))}
-
-    </div>
-  );
+    </>
+  )
 }
