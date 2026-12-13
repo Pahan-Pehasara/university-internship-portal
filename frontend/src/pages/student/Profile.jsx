@@ -1,41 +1,182 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { request } from '../../services/api'
 
-export default function Profile({ profile, onSave }) {
-  const [form, setForm] = useState(profile)
-  const [message, setMessage] = useState('')
+const MAX_CV_BYTES = 2 * 1024 * 1024
+const profilePath = '/api/students/me/profile'
+const cvPath = '/api/students/me/cv'
+const fields = [
+  { name: 'programme', label: 'Degree programme', maxLength: 120 },
+  { name: 'skills', label: 'Skills (comma-separated)' },
+  { name: 'phone', label: 'Contact number', type: 'tel', maxLength: 20 },
+  { name: 'contactEmail', label: 'Contact email', type: 'email', maxLength: 254 },
+]
 
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+export default function Profile() {
+  const { student, sessionExpired } = useOutletContext()
+  return (
+    <>
+      <h1>My Profile</h1>
+      {student
+        ? <ProfileEditor key={student.userId} student={student} sessionExpired={sessionExpired} />
+        : <p>Sign in as a student to edit your profile and upload a CV.</p>}
+    </>
+  )
+}
 
-  function chooseCv(e) {
-    const file = e.target.files[0]
-    if (!file) return
-    if (file.type !== 'application/pdf' || file.size > 2 * 1024 * 1024) {
-      setMessage('Error: CV must be a PDF of 2 MB or less.')
-      e.target.value = ''
-      return
+function ProfileEditor({ student, sessionExpired }) {
+  const [form, setForm] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [refresh, setRefresh] = useState(0)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [profileError, setProfileError] = useState('')
+  const [profileMessage, setProfileMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [cvBusy, setCvBusy] = useState(false)
+  const [cvName, setCvName] = useState('')
+  const [cvMessage, setCvMessage] = useState('')
+  const [cvError, setCvError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    request(profilePath, { signal: controller.signal })
+      .then(profile => {
+        if (!controller.signal.aborted) {
+          setForm({
+            programme: profile.programme ?? '',
+            skills: Array.isArray(profile.skills) ? profile.skills.join(', ') : (profile.skills ?? ''),
+            phone: profile.phone ?? '',
+            contactEmail: profile.contactEmail ?? '',
+          })
+        }
+      })
+      .catch(reason => {
+        if (controller.signal.aborted) return
+        if (reason.status === 401 || reason.status === 403) sessionExpired()
+        else if (reason.status === 404) {
+          setForm({ programme: '', skills: '', phone: '', contactEmail: student.email })
+        } else setLoadError(reason.message)
+      })
+    return () => controller.abort()
+  }, [refresh, sessionExpired, student.email])
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setProfileMessage('')
+    setProfileError('')
+    setFieldErrors({})
+    try {
+      const saved = await request(profilePath, {
+        method: 'PUT',
+        body: JSON.stringify({
+          programme: form.programme.trim(),
+          skills: form.skills.split(',').map(skill => skill.trim()).filter(Boolean),
+          phone: form.phone.trim(),
+          contactEmail: form.contactEmail.trim(),
+        }),
+      })
+      setForm({ ...saved, skills: saved.skills.join(', ') })
+      setProfileMessage('Profile saved.')
+    } catch (reason) {
+      if (reason.status === 401 || reason.status === 403) sessionExpired()
+      else {
+        setFieldErrors(reason.fields ?? {})
+        setProfileError(reason.message)
+      }
+    } finally {
+      setSaving(false)
     }
-    setForm({ ...form, cvName: file.name })
-    setMessage('')
   }
 
-  function save(e) {
-    e.preventDefault()
-    onSave(form)
-    setMessage('Profile saved (sample data).')
+  async function uploadCv(event) {
+    event.preventDefault()
+    if (cvBusy) return
+    const cvForm = event.currentTarget
+    const body = new FormData(cvForm)
+    const file = body.get('file')
+    setCvMessage('')
+    setCvError('')
+    if (!file?.size || !/\.pdf$/i.test(file.name) || file.size > MAX_CV_BYTES) {
+      setCvError('Choose a PDF of 2 MB or less.')
+      return
+    }
+    setCvBusy(true)
+    try {
+      const saved = await request(cvPath, { method: 'POST', body })
+      setCvName(saved.fileName)
+      setCvMessage(`CV uploaded: ${saved.fileName}.`)
+      cvForm.reset()
+    } catch (reason) {
+      if (reason.status === 401 || reason.status === 403) sessionExpired()
+      else setCvError(reason.message)
+    } finally {
+      setCvBusy(false)
+    }
+  }
+
+  async function downloadCv() {
+    if (cvBusy) return
+    setCvBusy(true)
+    setCvError('')
+    try {
+      const response = await request(cvPath, { raw: true })
+      const url = URL.createObjectURL(await response.blob())
+      const download = document.createElement('a')
+      download.href = url
+      download.download = cvName || 'cv.pdf'
+      download.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (reason) {
+      if (reason.status === 401 || reason.status === 403) sessionExpired()
+      else setCvError(reason.message)
+    } finally {
+      setCvBusy(false)
+    }
   }
 
   return (
     <>
-      <h1>My Profile</h1>
-      {message && <p className="message">{message}</p>}
-      <form onSubmit={save}>
-        <input name="programme" placeholder="Degree programme" value={form.programme} onChange={change} required />
-        <input name="skills" placeholder="Skills" value={form.skills} onChange={change} />
-        <input name="contact" placeholder="Contact number" value={form.contact} onChange={change} />
-        <label>CV (PDF): <input type="file" accept="application/pdf" onChange={chooseCv} /></label>
-        {form.cvName && <p>Selected CV: {form.cvName}</p>}
-        <button type="submit">Save</button>
+      {!form && !loadError && <p role="status">Loading profile…</p>}
+      {loadError && (
+        <p role="alert">
+          {loadError} <button type="button" onClick={() => { setLoadError(''); setRefresh(value => value + 1) }}>Retry</button>
+        </p>
+      )}
+      {profileMessage && <p role="status">{profileMessage}</p>}
+      {profileError && <p role="alert">{profileError}</p>}
+      {form && (
+        <form onSubmit={saveProfile}>
+          <fieldset disabled={saving}>
+            {fields.map(({ name, label, type = 'text', maxLength }) => {
+              const id = `student-profile-${name}`
+              const fieldError = fieldErrors[name] || (name === 'skills'
+                ? Object.entries(fieldErrors).find(([key]) => key.startsWith('skills['))?.[1]
+                : undefined)
+              return (
+                <div key={name}>
+                  <label htmlFor={id}>{label}</label>
+                  <input id={id} name={name} type={type} value={form[name]} maxLength={maxLength} required
+                    onChange={event => setForm({ ...form, [name]: event.target.value })}
+                    aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? `${id}-error` : undefined} />
+                  {fieldError && <p id={`${id}-error`}>{fieldError}</p>}
+                </div>
+              )
+            })}
+            <button type="submit">{saving ? 'Saving…' : 'Save profile'}</button>
+          </fieldset>
+        </form>
+      )}
+
+      <h2>CV</h2>
+      {cvMessage && <p role="status">{cvMessage}</p>}
+      {cvError && <p role="alert">{cvError}</p>}
+      <form onSubmit={uploadCv}>
+        <label>CV (PDF, up to 2 MB) <input name="file" type="file" accept=".pdf,application/pdf" required disabled={cvBusy} /></label>
+        <button type="submit" disabled={cvBusy}>Upload CV</button>
       </form>
+      <button type="button" onClick={downloadCv} disabled={cvBusy}>Download my CV</button>
     </>
   )
 }

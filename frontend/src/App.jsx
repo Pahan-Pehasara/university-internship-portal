@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import StudentWorkspace from './pages/student/Workspace'
 import Vacancies from './pages/student/Vacancies'
 import Applications from './pages/student/Applications'
 import Offers from './pages/student/Offers'
@@ -11,21 +11,6 @@ import RecruiterVacancies from './pages/recruiter/Vacancies'
 import Applicants from './pages/recruiter/Applicants'
 
 export default function App() {
-  const [applications, setApplications] = useState([
-    { vacancyId: 99, title: 'Data Intern', company: 'Sample Analytics', status: 'OFFERED' },
-  ])
-  const [profile, setProfile] = useState({ programme: '', skills: '', contact: '', cvName: '' })
-
-  function apply(v) {
-    if (applications.some((a) => a.vacancyId === v.id)) return false
-    setApplications([...applications, { vacancyId: v.id, title: v.title, company: v.company, status: 'SUBMITTED' }])
-    return true
-  }
-
-  function respond(vacancyId, status) {
-    setApplications(applications.map((a) => (a.vacancyId === vacancyId ? { ...a, status } : a)))
-  }
-
   return (
     <BrowserRouter>
       <nav>
@@ -38,10 +23,13 @@ export default function App() {
       </nav>
       <main>
         <Routes>
-          <Route path="/student/vacancies" element={<Vacancies onApply={apply} />} />
-          <Route path="/student/applications" element={<Applications applications={applications} />} />
-          <Route path="/student/offers" element={<Offers applications={applications} onRespond={respond} />} />
-          <Route path="/student/profile" element={<Profile profile={profile} onSave={setProfile} />} />
+          <Route path="/student" element={<StudentWorkspace />}>
+            <Route index element={<Navigate to="vacancies" replace />} />
+            <Route path="vacancies" element={<Vacancies />} />
+            <Route path="applications" element={<Applications />} />
+            <Route path="offers" element={<Offers />} />
+            <Route path="profile" element={<Profile />} />
+          </Route>
           <Route path="/recruiter" element={<RecruiterWorkspace />}>
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />

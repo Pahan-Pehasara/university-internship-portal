@@ -5,7 +5,7 @@ export default function Dashboard() {
     <div className="recruiter-dashboard">
       <h1>Recruiter dashboard</h1>
       <p><Link to="/recruiter/vacancies">Manage your vacancies</Link></p>
-      <p><Link to="/recruiter/applicants">Preview applicant review with sample data</Link></p>
+      <p><Link to="/recruiter/applicants">Review applicants and make offers</Link></p>
     </div>
   )
 }

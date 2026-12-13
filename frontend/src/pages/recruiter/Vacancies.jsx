@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { request } from './api'
+import { request } from '../../services/api'
 
 const vacancyPath = '/api/vacancies'
 const initialForm = {
@@ -22,7 +22,7 @@ const formFields = [
 ]
 
 export default function Vacancies() {
-  const { recruiter, sessionExpired } = useOutletContext()
+  const { recruiter, sessionExpired, setApproval } = useOutletContext()
   const [vacancies, setVacancies] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -33,7 +33,7 @@ export default function Vacancies() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [approval, setApproval] = useState(recruiter.recruiterApprovalStatus)
+  const approval = recruiter.recruiterApprovalStatus
 
   useEffect(() => {
     const controller = new AbortController()

@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { request } from '../../services/api'
 
-export default function Vacancies({ onApply }) {
+export default function Vacancies() {
+  const { student, sessionExpired } = useOutletContext()
+  return <VacancySearch key={student?.userId ?? 'guest'} student={student} sessionExpired={sessionExpired} />
+}
+
+function VacancySearch({ student, sessionExpired }) {
   const [skill, setSkill] = useState('')
   const [location, setLocation] = useState('')
   const [mode, setMode] = useState('')
   const [message, setMessage] = useState('')
+  const [applicationError, setApplicationError] = useState('')
+  const [applyingId, setApplyingId] = useState(null)
   const [response, setResponse] = useState(null)
 
   const params = new URLSearchParams()
@@ -38,19 +47,33 @@ export default function Vacancies({ onApply }) {
     return () => controller.abort()
   }, [skill, location, mode, query])
 
-  function handleApply(v) {
-    // API sends only ownerId, not a company name
-    const company = `Company #${v.ownerId}`
-    setMessage(onApply({ ...v, company })
-      ? `Demo only: ${v.title} was saved in this browser. It was NOT sent to the server.`
-      : `Demo only: you have already applied for ${v.title} in this session.`)
+  async function handleApply(vacancy) {
+    if (!student || applyingId !== null) return
+    setApplyingId(vacancy.id)
+    setMessage('')
+    setApplicationError('')
+    try {
+      await request('/api/applications', {
+        method: 'POST',
+        body: JSON.stringify({ vacancyId: vacancy.id }),
+      })
+      setMessage(`Application submitted for ${vacancy.title}.`)
+    } catch (reason) {
+      if (reason.status === 401 || reason.status === 403) sessionExpired()
+      else setApplicationError(reason.status === 409
+        ? `You have already applied for ${vacancy.title}.`
+        : reason.message)
+    } finally {
+      setApplyingId(null)
+    }
   }
 
   return (
     <>
       <h1>Vacancies</h1>
-      <p className="message">Demo only: applications are not submitted yet and are lost on refresh.</p>
-      {message && <p className="message">{message}</p>}
+      {!student && <p>Sign in as a student to apply.</p>}
+      {message && <p className="message" role="status">{message}</p>}
+      {applicationError && <p className="message" role="alert">{applicationError}</p>}
 
       <div className="filters">
         <input placeholder="Skill" value={skill} onChange={(e) => changeFilter(setSkill, e.target.value)} />
@@ -74,7 +97,9 @@ export default function Vacancies({ onApply }) {
           <p>{v.description}</p>
           <p>Skills: {v.requiredSkills}</p>
           <p>Deadline: {v.applicationDeadline}</p>
-          <button onClick={() => handleApply(v)}>Apply (demo only)</button>
+          <button type="button" disabled={!student || applyingId !== null} onClick={() => handleApply(v)}>
+            {applyingId === v.id ? 'Submitting…' : 'Apply'}
+          </button>
         </div>
       ))}
     </>
