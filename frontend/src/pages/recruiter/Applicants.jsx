@@ -37,17 +37,19 @@ export default function Applicants() {
   }
 
   return (
-    <section>
-      <h2>Review applicants</h2>
+
+    <section className="section-stack">
       {error && <p role="alert">{error} <button type="button" onClick={retry}>Retry</button></p>}
       {!vacancies && !error && <p role="status">Loading vacancies…</p>}
       {vacancies?.length === 0 && <p>You have no vacancies to review yet.</p>}
       {vacancies?.length > 0 && (
-        <div className="vacancy-picker">
-          <label htmlFor="applicant-vacancy">Your vacancy</label>
-          <select id="applicant-vacancy" value={vacancyId} onChange={event => setVacancyId(event.target.value)}>
-            {vacancies.map(vacancy => <option value={vacancy.id} key={vacancy.id}>{vacancy.title} (#{vacancy.id})</option>)}
-          </select>
+        <div className="panel">
+          <div className="vacancy-picker">
+            <label htmlFor="applicant-vacancy">Your vacancy</label>
+            <select id="applicant-vacancy" value={vacancyId} onChange={event => setVacancyId(event.target.value)}>
+              {vacancies.map(vacancy => <option value={vacancy.id} key={vacancy.id}>{vacancy.title} (#{vacancy.id})</option>)}
+            </select>
+          </div>
         </div>
       )}
       {vacancyId && <ApplicantList key={vacancyId} vacancyId={vacancyId} sessionExpired={sessionExpired} />}
@@ -109,20 +111,39 @@ function ApplicantList({ vacancyId, sessionExpired }) {
       {!applicants && !loadError && <p role="status">Loading applicants…</p>}
       {message && <p className="feedback-success" role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      {applicants?.length === 0 && <p>No applicants for this vacancy yet.</p>}
-      {applicants?.map(application => (
-        <article className="card" key={application.id}>
-          <h3>Application #{application.id}</h3>
-          <p>Student #{application.studentId}</p>
-          <p>Status <StatusBadge status={application.status} /></p>
-          {application.createdAt && <p>Applied {new Date(application.createdAt).toLocaleString()}</p>}
-          {actions[application.status]?.map(([action, label]) => (
-            <button key={action} type="button" disabled={busyId !== null} onClick={() => review(application.id, action)}>
-              {label}
-            </button>
-          ))}
-        </article>
-      ))}
+      {applicants?.length === 0 && <p className="empty-state">No applicants for this vacancy yet.</p>}
+      {applicants?.length > 0 && (
+        <>
+          <div className="section-heading">
+            <h2>Applicants</h2>
+            <span className="count" role="status">{applicants.length} {applicants.length === 1 ? 'applicant' : 'applicants'}</span>
+          </div>
+          <ul className="record-list">
+            {applicants.map(application => (
+              <li key={application.id}>
+                <article className="card record-row">
+                  <div><h3>Application #{application.id}</h3><p className="meta">Student #{application.studentId}</p></div>
+                  <div>{application.createdAt && <p className="meta">Applied <time dateTime={application.createdAt}>{new Date(application.createdAt).toLocaleDateString()}</time></p>}</div>
+                  <div><StatusBadge status={application.status} /></div>
+                  <div className="actions">
+                    {actions[application.status]?.map(([action, label]) => (
+                      <button
+                        key={action}
+                        className={action === 'reject' ? 'danger' : undefined}
+                        type="button"
+                        disabled={busyId !== null}
+                        onClick={() => review(application.id, action)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </>
   )
 }

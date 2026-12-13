@@ -126,8 +126,6 @@ export default function PlacementManagement({ onSessionExpired }) {
 
   return (
     <section className="placement-management">
-      <h2>Placement Management</h2>
-
       {message && (
         <p className="feedback-success" role="status">
           {message}
@@ -140,28 +138,28 @@ export default function PlacementManagement({ onSessionExpired }) {
         </p>
       )}
 
-      <AcceptedOffers
-        offers={offers}
-        loading={loading}
-        error={offersError}
-        confirmingId={confirmingId}
-        onConfirm={handleConfirm}
-        onRefresh={handleRefresh}
-      />
-
-      <ConfirmedPlacements
-        placements={placements}
-        loading={loading}
-        error={placementsError}
-        onRefresh={handleRefresh}
-      />
-
-      <FollowUpQueue
-        students={students}
-        loading={loading}
-        error={followUpError}
-        onRefresh={handleRefresh}
-      />
+      <div className="coordinator-grid">
+        <AcceptedOffers
+          offers={offers}
+          loading={loading}
+          error={offersError}
+          confirmingId={confirmingId}
+          onConfirm={handleConfirm}
+          onRefresh={handleRefresh}
+        />
+        <FollowUpQueue
+          students={students}
+          loading={loading}
+          error={followUpError}
+          onRefresh={handleRefresh}
+        />
+        <ConfirmedPlacements
+          placements={placements}
+          loading={loading}
+          error={placementsError}
+          onRefresh={handleRefresh}
+        />
+      </div>
     </section>
   )
 }

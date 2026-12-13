@@ -86,8 +86,11 @@ export default function RecruiterApprovals({ onSessionExpired }) {
   }
 
   return (
-    <section className="recruiter-approvals">
-      <h2>Recruiter Approvals</h2>
+    <section id="recruiter-approvals" className="panel queue-card">
+      <div className="section-heading">
+        <h2>Recruiter approvals</h2>
+        {!loading && !error && <span className="count">{recruiters.length} pending</span>}
+      </div>
 
       <p>Review and approve pending recruiter accounts.</p>
 

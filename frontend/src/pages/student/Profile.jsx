@@ -16,7 +16,6 @@ export default function Profile() {
   const { student, sessionExpired } = useOutletContext()
   return (
     <>
-      <h2>My Profile</h2>
       {student
         ? <ProfileEditor key={student.userId} student={student} sessionExpired={sessionExpired} />
         : <p>Sign in as a student to edit your profile and upload a CV.</p>}
@@ -136,45 +135,52 @@ function ProfileEditor({ student, sessionExpired }) {
 
   return (
     <>
-      {!form && !loadError && <p role="status">Loading profile…</p>}
-      {loadError && (
-        <p role="alert">
-          {loadError} <button type="button" onClick={() => { setLoadError(''); setRefresh(value => value + 1) }}>Retry</button>
-        </p>
-      )}
-      {profileMessage && <p className="feedback-success" role="status">{profileMessage}</p>}
-      {profileError && <p role="alert">{profileError}</p>}
-      {form && (
-        <form className="form-card" onSubmit={saveProfile}>
-          <fieldset disabled={saving}>
-            {fields.map(({ name, label, type = 'text', maxLength }) => {
-              const id = `student-profile-${name}`
-              const fieldError = fieldErrors[name] || (name === 'skills'
-                ? Object.entries(fieldErrors).find(([key]) => key.startsWith('skills['))?.[1]
-                : undefined)
-              return (
-                <div key={name}>
-                  <label htmlFor={id}>{label}</label>
-                  <input id={id} name={name} type={type} value={form[name]} maxLength={maxLength} required
-                    onChange={event => setForm({ ...form, [name]: event.target.value })}
-                    aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? `${id}-error` : undefined} />
-                  {fieldError && <p id={`${id}-error`}>{fieldError}</p>}
-                </div>
-              )
-            })}
-            <button type="submit">{saving ? 'Saving…' : 'Save profile'}</button>
-          </fieldset>
-        </form>
-      )}
+      <div className="split-layout">
+        <section className="panel section-stack">
+          <h2>Student details</h2>
+          {!form && !loadError && <p role="status">Loading profile…</p>}
+          {loadError && (
+            <p role="alert">
+              {loadError} <button type="button" onClick={() => { setLoadError(''); setRefresh(value => value + 1) }}>Retry</button>
+            </p>
+          )}
+          {profileMessage && <p className="feedback-success" role="status">{profileMessage}</p>}
+          {profileError && <p role="alert">{profileError}</p>}
+          {form && (
+            <form onSubmit={saveProfile}>
+              <fieldset disabled={saving}>
+                {fields.map(({ name, label, type = 'text', maxLength }) => {
+                  const id = `student-profile-${name}`
+                  const fieldError = fieldErrors[name] || (name === 'skills'
+                    ? Object.entries(fieldErrors).find(([key]) => key.startsWith('skills['))?.[1]
+                    : undefined)
+                  return (
+                    <div key={name}>
+                      <label htmlFor={id}>{label}</label>
+                      <input id={id} name={name} type={type} value={form[name]} maxLength={maxLength} required
+                        onChange={event => setForm({ ...form, [name]: event.target.value })}
+                        aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? `${id}-error` : undefined} />
+                      {fieldError && <p id={`${id}-error`}>{fieldError}</p>}
+                    </div>
+                  )
+                })}
+                <button type="submit">{saving ? 'Saving…' : 'Save profile'}</button>
+              </fieldset>
+            </form>
+          )}
 
-      <h2>CV</h2>
-      {cvMessage && <p className="feedback-success" role="status">{cvMessage}</p>}
-      {cvError && <p role="alert">{cvError}</p>}
-      <form className="form-card" onSubmit={uploadCv}>
-        <label>CV (PDF, up to 2 MB) <input name="file" type="file" accept=".pdf,application/pdf" required disabled={cvBusy} /></label>
-        <button type="submit" disabled={cvBusy}>Upload CV</button>
-      </form>
-      <button type="button" onClick={downloadCv} disabled={cvBusy}>Download my CV</button>
+        </section>
+        <section className="panel section-stack">
+          <div><h2>Curriculum vitae</h2><p className="meta">Upload a PDF up to 2 MB. A new upload replaces your current CV.</p></div>
+          {cvMessage && <p className="feedback-success" role="status">{cvMessage}</p>}
+          {cvError && <p role="alert">{cvError}</p>}
+          <form onSubmit={uploadCv}>
+            <label>CV (PDF, up to 2 MB) <input name="file" type="file" accept=".pdf,application/pdf" required disabled={cvBusy} /></label>
+            <button type="submit" disabled={cvBusy}>Upload CV</button>
+          </form>
+          <div className="actions"><button className="secondary" type="button" onClick={downloadCv} disabled={cvBusy}>Download my CV</button></div>
+        </section>
+      </div>
     </>
   )
 }

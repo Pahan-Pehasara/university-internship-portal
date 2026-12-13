@@ -5,10 +5,8 @@ import { request } from '../../services/api'
 
 export default function Applications({ offersOnly = false }) {
   const { student, sessionExpired } = useOutletContext()
-  const title = offersOnly ? 'My Offers' : 'My Applications'
   return (
     <>
-      <h2>{title}</h2>
       {student
         ? <ApplicationList key={`${student.userId}-${offersOnly}`} offersOnly={offersOnly} sessionExpired={sessionExpired} />
         : <p>Sign in as a student to view {offersOnly ? 'offers' : 'applications'}.</p>}
@@ -18,6 +16,7 @@ export default function Applications({ offersOnly = false }) {
 
 function ApplicationList({ offersOnly, sessionExpired }) {
   const [applications, setApplications] = useState(null)
+  const [statusFilter, setStatusFilter] = useState('')
   const [loadError, setLoadError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [respondingId, setRespondingId] = useState(null)
@@ -69,28 +68,56 @@ function ApplicationList({ offersOnly, sessionExpired }) {
     }
   }
 
-  const visible = offersOnly ? applications?.filter(application => application.status === 'OFFERED') : applications
+  const statuses = [...new Set(applications?.map(application => application.status))]
+  const visible = applications?.filter(application => offersOnly
+    ? application.status === 'OFFERED'
+    : !statusFilter || application.status === statusFilter)
   return (
     <>
       {loadError && <p role="alert">{loadError} <button type="button" onClick={retry}>Retry</button></p>}
       {message && <p className="feedback-success" role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {!applications && !loadError && <p role="status">Loading applications…</p>}
-      {visible?.length === 0 && <p>{offersOnly ? 'No pending offers.' : 'You have not applied for any vacancies yet.'}</p>}
-      {visible?.map(application => (
-        <article className="card" key={application.id}>
-          <h3>Application #{application.id}</h3>
-          <p>Vacancy #{application.vacancyId}</p>
-          <p>Status <StatusBadge status={application.status} /></p>
-          {application.createdAt && <p>Applied {new Date(application.createdAt).toLocaleString()}</p>}
-          {offersOnly && (
-            <div>
-              <button type="button" disabled={respondingId !== null} onClick={() => respond(application.id, 'ACCEPT')}>Accept</button>
-              <button type="button" disabled={respondingId !== null} onClick={() => respond(application.id, 'DECLINE')}>Decline</button>
+      {applications && (
+        <div className="panel">
+          <div className="section-heading">
+            <h2>{offersOnly ? 'Awaiting your response' : 'Application history'}</h2>
+            <span className="count" role="status">{visible.length} {visible.length === 1 ? 'record' : 'records'}</span>
+          </div>
+          {!offersOnly && statuses.length > 0 && (
+            <div className="vacancy-picker">
+              <label htmlFor="application-status">Application status</label>
+              <select id="application-status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+                <option value="">All statuses</option>
+                {statuses.map(status => <option key={status} value={status}>{status.toLowerCase().replaceAll('_', ' ')}</option>)}
+              </select>
             </div>
           )}
-        </article>
-      ))}
+        </div>
+      )}
+      {visible?.length === 0 && (
+        <p className="empty-state">{offersOnly ? 'No pending offers.'
+          : statusFilter ? 'No applications with this status.' : 'You have not applied for any vacancies yet.'}</p>
+      )}
+      {visible?.length > 0 && (
+        <ul className="record-list">
+          {visible.map(application => (
+            <li key={application.id}>
+              <article className="card record-row">
+                <div><h3>Application #{application.id}</h3><p className="meta">Vacancy #{application.vacancyId}</p></div>
+                <div>{application.createdAt && <p className="meta">Applied <time dateTime={application.createdAt}>{new Date(application.createdAt).toLocaleDateString()}</time></p>}</div>
+                <div><StatusBadge status={application.status} /></div>
+                {offersOnly && (
+                  <div className="actions">
+                    <button type="button" disabled={respondingId !== null} onClick={() => respond(application.id, 'ACCEPT')}>Accept</button>
+                    <button type="button" className="secondary" disabled={respondingId !== null} onClick={() => respond(application.id, 'DECLINE')}>Decline</button>
+                  </div>
+                )}
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   )
 }

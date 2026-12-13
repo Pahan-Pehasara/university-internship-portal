@@ -2,6 +2,7 @@ import StatusBadge from '../../StatusBadge'
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { request } from '../../services/api'
+import { formatDeadline, workModes } from '../../vacancyPresentation'
 
 const vacancyPath = '/api/vacancies'
 const initialForm = {
@@ -12,7 +13,6 @@ const initialForm = {
   workMode: 'ONSITE',
   applicationDeadline: '',
 }
-const workModes = { ONSITE: 'On-site', REMOTE: 'Remote', HYBRID: 'Hybrid' }
 const formFields = [
   { name: 'title', label: 'Title' },
   { name: 'requiredSkills', label: 'Required skills' },
@@ -156,84 +156,97 @@ export default function Vacancies() {
   }
 
   return (
-    <div className="recruiter-vacancies">
-      <h2>Manage vacancies</h2>
-      <p role="status">
-        {approval === 'APPROVED'
-          ? 'Recruiter approved. You can publish draft vacancies.'
-          : approval === 'PENDING'
-            ? 'Approval pending. You can save drafts and publish once a coordinator approves your account.'
-            : 'Approval status unavailable. Reopen the recruiter workspace to check it.'}
-      </p>
-      {approval !== 'APPROVED' && (
-        <button type="button" disabled={busy} onClick={refreshApproval}>Check approval status</button>
-      )}
+    <div className="section-stack">
+      <div className="approval-state">
+        <div className="card-heading"><h2>Recruiter approval</h2><StatusBadge status={approval ?? 'UNKNOWN'} /></div>
+        <p role="status">
+          {approval === 'APPROVED'
+            ? 'Recruiter approved. You can publish draft vacancies.'
+            : approval === 'PENDING'
+              ? 'Approval pending. You can save drafts and publish once a coordinator approves your account.'
+              : 'Approval status unavailable. Reopen the recruiter workspace to check it.'}
+        </p>
+        {approval !== 'APPROVED' && (
+          <button type="button" disabled={busy} onClick={refreshApproval}>Check approval status</button>
+        )}
+      </div>
       {error && <p role="alert">{error}</p>}
       {message && <p className="feedback-success" role="status">{message}</p>}
-      <h2>{editingId === null ? 'Create vacancy' : 'Edit vacancy'}</h2>
-      <form className="form-card" onSubmit={saveVacancy}>
-        <fieldset disabled={busy || loading || Boolean(loadError)}>
-          {formFields.map(({ name, label, type }) => {
-            const id = 'vacancy-' + name
-            const onChange = (event) => {
-              setForm({ ...form, [name]: event.target.value })
-              setFieldErrors({ ...fieldErrors, [name]: undefined })
-            }
-            const props = {
-              id,
-              name,
-              value: form[name],
-              onChange,
-              'aria-invalid': Boolean(fieldErrors[name]),
-              'aria-describedby': fieldErrors[name] ? id + '-error' : undefined,
-            }
-            return (
-              <div key={name}>
-                <label htmlFor={id}>{label}</label>
-                {name === 'workMode' ? (
-                  <select {...props}>
-                    {Object.entries(workModes).map(([value, text]) => (
-                      <option value={value} key={value}>{text}</option>
-                    ))}
-                  </select>
-                ) : name === 'description' ? (
-                  <textarea {...props} maxLength={2000} required />
-                ) : (
-                  <input {...props} type={type ?? 'text'} required />
+      <div className="split-layout">
+        <section className="panel section-stack">
+          <h2>{editingId === null ? 'Create vacancy' : 'Edit vacancy'}</h2>
+          <form onSubmit={saveVacancy}>
+            <fieldset disabled={busy || loading || Boolean(loadError)}>
+              {formFields.map(({ name, label, type }) => {
+                const id = 'vacancy-' + name
+                const onChange = (event) => {
+                  setForm({ ...form, [name]: event.target.value })
+                  setFieldErrors({ ...fieldErrors, [name]: undefined })
+                }
+                const props = {
+                  id,
+                  name,
+                  value: form[name],
+                  onChange,
+                  'aria-invalid': Boolean(fieldErrors[name]),
+                  'aria-describedby': fieldErrors[name] ? id + '-error' : undefined,
+                }
+                return (
+                  <div key={name}>
+                    <label htmlFor={id}>{label}</label>
+                    {name === 'workMode' ? (
+                      <select {...props}>
+                        {Object.entries(workModes).map(([value, text]) => (
+                          <option value={value} key={value}>{text}</option>
+                        ))}
+                      </select>
+                    ) : name === 'description' ? (
+                      <textarea {...props} maxLength={2000} required />
+                    ) : (
+                      <input {...props} type={type ?? 'text'} required />
+                    )}
+                    {fieldErrors[name] && <p id={id + '-error'}>{fieldErrors[name]}</p>}
+                  </div>
+                )
+              })}
+              <button type="submit">{editingId === null ? 'Save draft' : 'Update vacancy'}</button>
+              {editingId !== null && (
+                <button type="button" className="secondary" onClick={() => { resetForm(); clearFeedback() }}>Cancel edit</button>
+              )}
+            </fieldset>
+          </form>
+        </section>
+        <section className="section-stack">
+          <div className="section-heading">
+            <h2>Your vacancies</h2>
+            {!loading && !loadError && <span className="count" role="status">{vacancies.length} total</span>}
+          </div>
+          {loading && <p role="status">Loading vacancies…</p>}
+          {loadError && <p role="alert">{loadError} <button onClick={retry}>Retry</button></p>}
+          {!loading && !loadError && vacancies.length === 0 && <p className="empty-state">You have no vacancies yet.</p>}
+          {vacancies.map((vacancy) => (
+            <article className="card" key={vacancy.id}>
+              <div className="card-heading"><h3>{vacancy.title}</h3><StatusBadge status={vacancy.status} /></div>
+              <p className="meta">{vacancy.location} · {workModes[vacancy.workMode]}</p>
+              <p>Skills: {vacancy.requiredSkills}</p>
+              <p className="meta">Deadline <time dateTime={vacancy.applicationDeadline}>{formatDeadline(vacancy.applicationDeadline)}</time></p>
+              <div className="actions">
+                {vacancy.status === 'DRAFT' && (
+                  <>
+                    <button type="button" disabled={busy} className="secondary" onClick={() => startEditing(vacancy)}>Edit vacancy</button>
+                    <button type="button" disabled={busy || approval !== 'APPROVED'} onClick={() => changeStatus(vacancy, 'publish')}>
+                      Publish vacancy
+                    </button>
+                  </>
                 )}
-                {fieldErrors[name] && <p id={id + '-error'}>{fieldErrors[name]}</p>}
+                {vacancy.status === 'PUBLISHED' && (
+                  <button type="button" disabled={busy} className="danger" onClick={() => changeStatus(vacancy, 'close')}>Close vacancy</button>
+                )}
               </div>
-            )
-          })}
-          <button type="submit">{editingId === null ? 'Save draft' : 'Update vacancy'}</button>
-          {editingId !== null && (
-            <button type="button" onClick={() => { resetForm(); clearFeedback() }}>Cancel edit</button>
-          )}
-        </fieldset>
-      </form>
-      <h2>Your vacancies</h2>
-      {loading && <p role="status">Loading vacancies…</p>}
-      {loadError && <p role="alert">{loadError} <button onClick={retry}>Retry</button></p>}
-      {!loading && !loadError && vacancies.length === 0 && <p>You have no vacancies yet.</p>}
-      {vacancies.map((vacancy) => (
-        <article className="card" key={vacancy.id}>
-          <h3>{vacancy.title}</h3>
-          <p>{vacancy.location} · {workModes[vacancy.workMode]} · <StatusBadge status={vacancy.status} /></p>
-          <p>Skills: {vacancy.requiredSkills}</p>
-          <p>Deadline: {vacancy.applicationDeadline}</p>
-          {vacancy.status === 'DRAFT' && (
-            <>
-              <button type="button" disabled={busy} onClick={() => startEditing(vacancy)}>Edit vacancy</button>
-              <button type="button" disabled={busy || approval !== 'APPROVED'} onClick={() => changeStatus(vacancy, 'publish')}>
-                Publish vacancy
-              </button>
-            </>
-          )}
-          {vacancy.status === 'PUBLISHED' && (
-            <button type="button" disabled={busy} onClick={() => changeStatus(vacancy, 'close')}>Close vacancy</button>
-          )}
-        </article>
-      ))}
+            </article>
+          ))}
+        </section>
+      </div>
     </div>
   )
 }

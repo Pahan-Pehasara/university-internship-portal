@@ -9,8 +9,8 @@ export default function AcceptedOffers({
   onRefresh
 }) {
   return (
-    <section className="placement-section">
-      <h3>Accepted Offers</h3>
+    <section id="accepted-offers" className="panel queue-card">
+      <div className="section-heading"><h2>Accepted Offers</h2>{!loading && !error && <span className="count">{offers.length} awaiting confirmation</span>}</div>
 
       <p>
         Review accepted internship offers awaiting confirmation.
@@ -45,7 +45,7 @@ export default function AcceptedOffers({
           )}
 
           {offers.map(offer => (
-            <div className="placement-card" key={offer.id}>
+            <div className="card" key={offer.id}>
               <h4>Application #{offer.id}</h4>
 
               <p>Student ID: {offer.studentId}</p>

@@ -19,8 +19,8 @@ export default function FollowUpQueue({
   onRefresh
 }) {
   return (
-    <section className="placement-section">
-      <h3>Follow-up Queue</h3>
+    <section id="follow-up" className="panel queue-card">
+      <div className="section-heading"><h2>Follow-up Queue</h2>{!loading && !error && <span className="count">{students.length} to follow up</span>}</div>
 
       <p>
         Review students who require coordinator follow-up.
@@ -56,7 +56,7 @@ export default function FollowUpQueue({
 
           {students.map(student => (
             <div
-              className="placement-card"
+              className="card"
               key={`${student.studentId}-${student.reason}`}
             >
               <h4>{student.fullName}</h4>

@@ -1,18 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { request } from './services/api'
 
-const workspaces = {
-  student: {
-    links: [['vacancies', 'Vacancies'], ['applications', 'Applications'], ['offers', 'Offers'], ['profile', 'Profile']],
-    home: '/student/vacancies',
-  },
-  recruiter: {
-    links: [['dashboard', 'Dashboard'], ['vacancies', 'Manage vacancies'], ['applicants', 'Review applicants']],
-    home: '/recruiter/dashboard',
-  },
-  coordinator: { home: '/coordinator' },
-}
+import { getWorkspace, workspaces } from './workspaceNavigation'
 
 export default function Workspace({ role, children }) {
   const [user, setUser] = useState(null)
@@ -20,8 +10,8 @@ export default function Workspace({ role, children }) {
   const [checking, setChecking] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const label = role[0].toUpperCase() + role.slice(1)
-  const { links } = workspaces[role]
+  const { workspace, page } = getWorkspace(useLocation().pathname)
+  const label = workspace.label
 
   const sessionExpired = useCallback(() => {
     setUser(null)
@@ -89,16 +79,11 @@ export default function Workspace({ role, children }) {
   return (
     <div className="workspace">
       <header className="workspace-header">
-        <h1>{label} workspace</h1>
+        <div><p className="workspace-label">{label} workspace</p><h1>{page.title}</h1></div>
         {user && <div className="account"><span>{user.email}</span>
           <button className="secondary" onClick={signOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>
         </div>}
       </header>
-      {links && (
-        <nav className="workspace-nav" aria-label={`${label} workspace`}>
-          {links.map(([path, name]) => <NavLink key={path} to={`/${role}/${path}`}>{name}</NavLink>)}
-        </nav>
-      )}
       {error && <p role="alert">{error}</p>}
       {checking && <p role="status">Checking your session…</p>}
       {!checking && !user && (

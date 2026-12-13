@@ -7,8 +7,8 @@ export default function ConfirmedPlacements({
   onRefresh
 }) {
   return (
-    <section className="placement-section">
-      <h3>Confirmed Placements</h3>
+    <section id="confirmed-placements" className="panel queue-card">
+      <div className="section-heading"><h2>Confirmed Placements</h2>{!loading && !error && <span className="count">{placements.length} confirmed</span>}</div>
 
       <p>
         View internship placements confirmed by the coordinator.
@@ -43,7 +43,7 @@ export default function ConfirmedPlacements({
           )}
 
           {placements.map(placement => (
-            <div className="placement-card" key={placement.id}>
+            <div className="card" key={placement.id}>
               <h4>Placement #{placement.id}</h4>
 
               <p>Application ID: {placement.applicationId}</p>
