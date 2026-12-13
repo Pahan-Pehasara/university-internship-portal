@@ -36,8 +36,8 @@ public class LocalAuthController {
 
     public LocalAuthController(
             PasswordEncoder passwordEncoder,
-           @Value("${portal.demo.password}") String demoPassword,
-@Value("${portal.listings.api-key:}") String listingsApiKey) { 
+            @Value("${portal.demo.password}") String demoPassword,
+            @Value("${portal.listings.api-key:}") String listingsApiKey) {
         this.passwordEncoder = passwordEncoder;
         this.listingsApiKey = listingsApiKey;
         this.accounts = Map.of(
@@ -74,109 +74,109 @@ public class LocalAuthController {
         return user;
     }
 
-@GetMapping(AUTH_PATH + "/me")
-public SignedInUser me(HttpServletRequest request) {
-    HttpSession session = request.getSession(false);
+    @GetMapping(AUTH_PATH + "/me")
+    public SignedInUser me(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
 
-    if (session != null
-            && session.getAttribute(SIGNED_IN_USER) instanceof SignedInUser user) {
-        Account account = accounts.get(user.email());
+        if (session != null
+                && session.getAttribute(SIGNED_IN_USER) instanceof SignedInUser user) {
+            Account account = accounts.get(user.email());
 
-        if (account != null) {
-            return toSignedInUser(account);
+            if (account != null) {
+                return toSignedInUser(account);
+            }
         }
-    }
 
-    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-}
-
-@PostMapping(AUTH_PATH + "/logout")
-@ResponseStatus(HttpStatus.NO_CONTENT)
-public void logout(HttpServletRequest request) {
-    HttpSession session = request.getSession(false);
-
-    if (session != null) {
-        session.invalidate();
-    }
-}
-
-@GetMapping("/api/internal/students")
-public List<StudentSummary> studentCohort(HttpServletRequest request) {
-    requireCoordinator(request);
-    return accounts.values().stream()
-            .filter(account -> account.getRole() == Role.STUDENT)
-            .sorted(Comparator.comparingLong(Account::getUserId))
-            .map(account -> new StudentSummary(
-                    account.getUserId(), "Student " + account.getUserId(), account.getEmail()))
-            .toList();
-}
-
-public record StudentSummary(long id, String fullName, String email) {}
-
-@GetMapping(AUTH_PATH + "/recruiters/pending")
-public List<SignedInUser> pendingRecruiters(HttpServletRequest request) {
-    requireCoordinator(request);
-
-    return accounts.values().stream()
-            .filter(account -> account.getRole() == Role.RECRUITER)
-            .filter(account -> account.getRecruiterApprovalStatus()
-                    == RecruiterApprovalStatus.PENDING)
-            .map(this::toSignedInUser)
-            .toList();
-}
-
-@PostMapping(
-        path = AUTH_PATH + "/recruiters/{userId}/approve",
-        consumes = MediaType.APPLICATION_JSON_VALUE)
-public SignedInUser approveRecruiter(
-        @PathVariable("userId") long userId, HttpServletRequest request) {
-    requireCoordinator(request);
-
-    Account recruiter = findRecruiter(userId);
-
-    recruiter.approveRecruiter();
-    return toSignedInUser(recruiter);
-}
-@GetMapping(AUTH_PATH + "/recruiters/{userId}/approval-status")
-public RecruiterApprovalResponse recruiterApprovalStatus(
-        @PathVariable("userId") long userId,
-        @RequestHeader(value = "X-Listings-Api-Key", required = false) String suppliedKey) {
-    if (listingsApiKey.isBlank() || suppliedKey == null
-            || !MessageDigest.isEqual(
-                    listingsApiKey.getBytes(StandardCharsets.UTF_8),
-                    suppliedKey.getBytes(StandardCharsets.UTF_8))) {
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
     }
 
-    Account recruiter = findRecruiter(userId);
-    return new RecruiterApprovalResponse(
-            recruiter.getUserId(), recruiter.getRecruiterApprovalStatus());
-}
+    @PostMapping(AUTH_PATH + "/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
 
-private Account findRecruiter(long userId) {
-    return accounts.values().stream()
-            .filter(account -> account.getUserId() == userId)
-            .filter(account -> account.getRole() == Role.RECRUITER)
-            .findFirst()
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Recruiter not found"));
-}
-
-public record RecruiterApprovalResponse(
-        long userId, RecruiterApprovalStatus recruiterApprovalStatus) {}
-private void requireCoordinator(HttpServletRequest request) {
-    if (me(request).role() != Role.COORDINATOR) {
-        throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (session != null) {
+            session.invalidate();
+        }
     }
-}
 
-private SignedInUser toSignedInUser(Account account) {
-    return new SignedInUser(
-            account.getUserId(),
-            account.getEmail(),
-            account.getRole(),
-            account.getRecruiterApprovalStatus());
-}
+    @GetMapping("/api/internal/students")
+    public List<StudentSummary> studentCohort(HttpServletRequest request) {
+        requireCoordinator(request);
+        return accounts.values().stream()
+                .filter(account -> account.getRole() == Role.STUDENT)
+                .sorted(Comparator.comparingLong(Account::getUserId))
+                .map(account -> new StudentSummary(
+                        account.getUserId(), "Student " + account.getUserId(), account.getEmail()))
+                .toList();
+    }
+
+    public record StudentSummary(long id, String fullName, String email) {}
+
+    @GetMapping(AUTH_PATH + "/recruiters/pending")
+    public List<SignedInUser> pendingRecruiters(HttpServletRequest request) {
+        requireCoordinator(request);
+
+        return accounts.values().stream()
+                .filter(account -> account.getRole() == Role.RECRUITER)
+                .filter(account -> account.getRecruiterApprovalStatus()
+                        == RecruiterApprovalStatus.PENDING)
+                .map(this::toSignedInUser)
+                .toList();
+    }
+
+    @PostMapping(
+            path = AUTH_PATH + "/recruiters/{userId}/approve",
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public SignedInUser approveRecruiter(
+            @PathVariable("userId") long userId, HttpServletRequest request) {
+        requireCoordinator(request);
+
+        Account recruiter = findRecruiter(userId);
+
+        recruiter.approveRecruiter();
+        return toSignedInUser(recruiter);
+    }
+    @GetMapping(AUTH_PATH + "/recruiters/{userId}/approval-status")
+    public RecruiterApprovalResponse recruiterApprovalStatus(
+            @PathVariable("userId") long userId,
+            @RequestHeader(value = "X-Listings-Api-Key", required = false) String suppliedKey) {
+        if (listingsApiKey.isBlank() || suppliedKey == null
+                || !MessageDigest.isEqual(
+                        listingsApiKey.getBytes(StandardCharsets.UTF_8),
+                        suppliedKey.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+
+        Account recruiter = findRecruiter(userId);
+        return new RecruiterApprovalResponse(
+                recruiter.getUserId(), recruiter.getRecruiterApprovalStatus());
+    }
+
+    private Account findRecruiter(long userId) {
+        return accounts.values().stream()
+                .filter(account -> account.getUserId() == userId)
+                .filter(account -> account.getRole() == Role.RECRUITER)
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Recruiter not found"));
+    }
+
+    public record RecruiterApprovalResponse(
+            long userId, RecruiterApprovalStatus recruiterApprovalStatus) {}
+    private void requireCoordinator(HttpServletRequest request) {
+        if (me(request).role() != Role.COORDINATOR) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private SignedInUser toSignedInUser(Account account) {
+        return new SignedInUser(
+                account.getUserId(),
+                account.getEmail(),
+                account.getRole(),
+                account.getRecruiterApprovalStatus());
+    }
 
     private ResponseStatusException invalidCredentials() {
         return new ResponseStatusException(

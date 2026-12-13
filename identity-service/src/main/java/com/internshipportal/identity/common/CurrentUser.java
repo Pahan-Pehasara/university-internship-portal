@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Resolves identity only from the authenticated T01 server-side session. */
 @Component
 public class CurrentUser {
     private static final String SESSION_ATTRIBUTE = "signedInUser";

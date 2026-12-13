@@ -1,3 +1,5 @@
+import StatusBadge from '../../StatusBadge'
+
 export default function ConfirmedPlacements({
   placements,
   loading,
@@ -6,7 +8,7 @@ export default function ConfirmedPlacements({
 }) {
   return (
     <section className="placement-section">
-      <h2>Confirmed Placements</h2>
+      <h3>Confirmed Placements</h3>
 
       <p>
         View internship placements confirmed by the coordinator.
@@ -18,13 +20,12 @@ export default function ConfirmedPlacements({
 
       {error && (
         <div>
-          <p className="placement-error" role="alert">
+          <p role="alert">
             {error}
           </p>
 
           <button
             type="button"
-            className="placement-button"
             onClick={onRefresh}
             disabled={loading}
           >
@@ -35,11 +36,6 @@ export default function ConfirmedPlacements({
 
       {!loading && !error && (
         <>
-          <div className="placement-summary-card">
-            <p>Confirmed Placements</p>
-            <h3>{placements.length}</h3>
-          </div>
-
           {placements.length === 0 && (
             <p className="placement-empty">
               No confirmed placements available.
@@ -48,7 +44,7 @@ export default function ConfirmedPlacements({
 
           {placements.map(placement => (
             <div className="placement-card" key={placement.id}>
-              <h3>Placement #{placement.id}</h3>
+              <h4>Placement #{placement.id}</h4>
 
               <p>Application ID: {placement.applicationId}</p>
 
@@ -58,9 +54,7 @@ export default function ConfirmedPlacements({
 
               <p>
                 Status: {' '}
-                <span className="placement-status">
-                  CONFIRMED
-                </span>
+                <StatusBadge status="CONFIRMED" />
               </p>
 
               <p>Confirmed By: {placement.confirmedBy}</p>

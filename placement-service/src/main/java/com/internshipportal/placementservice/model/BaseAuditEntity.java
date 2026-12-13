@@ -7,9 +7,6 @@ import jakarta.persistence.PreUpdate;
 
 import java.time.Instant;
 
-/**
- * Base mapped superclass providing consistent creation and update timestamps.
- */
 @MappedSuperclass
 public abstract class BaseAuditEntity {
 

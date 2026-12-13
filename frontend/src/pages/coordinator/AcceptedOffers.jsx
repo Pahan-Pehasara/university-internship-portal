@@ -1,3 +1,5 @@
+import StatusBadge from '../../StatusBadge'
+
 export default function AcceptedOffers({
   offers,
   loading,
@@ -8,7 +10,7 @@ export default function AcceptedOffers({
 }) {
   return (
     <section className="placement-section">
-      <h2>Accepted Offers</h2>
+      <h3>Accepted Offers</h3>
 
       <p>
         Review accepted internship offers awaiting confirmation.
@@ -20,13 +22,12 @@ export default function AcceptedOffers({
 
       {error && (
         <div>
-          <p className="placement-error" role="alert">
+          <p role="alert">
             {error}
           </p>
 
           <button
             type="button"
-            className="placement-button"
             onClick={onRefresh}
             disabled={loading || confirmingId !== null}
           >
@@ -37,11 +38,6 @@ export default function AcceptedOffers({
 
       {!loading && !error && (
         <>
-          <div className="placement-summary-card">
-            <p>Accepted Offers</p>
-            <h3>{offers.length}</h3>
-          </div>
-
           {offers.length === 0 && (
             <p className="placement-empty">
               No accepted offers awaiting confirmation.
@@ -50,7 +46,7 @@ export default function AcceptedOffers({
 
           {offers.map(offer => (
             <div className="placement-card" key={offer.id}>
-              <h3>Application #{offer.id}</h3>
+              <h4>Application #{offer.id}</h4>
 
               <p>Student ID: {offer.studentId}</p>
 
@@ -58,9 +54,7 @@ export default function AcceptedOffers({
 
               <p>
                 Status: {' '}
-                <span className="placement-status">
-                  {offer.status}
-                </span>
+                <StatusBadge status={offer.status} />
               </p>
 
               <p>
@@ -72,7 +66,6 @@ export default function AcceptedOffers({
 
               <button
                 type="button"
-                className="placement-button"
                 disabled={confirmingId !== null}
                 onClick={() => onConfirm(offer.id)}
               >

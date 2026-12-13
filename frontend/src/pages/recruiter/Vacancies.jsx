@@ -1,3 +1,4 @@
+import StatusBadge from '../../StatusBadge'
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { request } from '../../services/api'
@@ -156,7 +157,7 @@ export default function Vacancies() {
 
   return (
     <div className="recruiter-vacancies">
-      <h1>Manage vacancies</h1>
+      <h2>Manage vacancies</h2>
       <p role="status">
         {approval === 'APPROVED'
           ? 'Recruiter approved. You can publish draft vacancies.'
@@ -168,9 +169,9 @@ export default function Vacancies() {
         <button type="button" disabled={busy} onClick={refreshApproval}>Check approval status</button>
       )}
       {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {message && <p className="feedback-success" role="status">{message}</p>}
       <h2>{editingId === null ? 'Create vacancy' : 'Edit vacancy'}</h2>
-      <form onSubmit={saveVacancy}>
+      <form className="form-card" onSubmit={saveVacancy}>
         <fieldset disabled={busy || loading || Boolean(loadError)}>
           {formFields.map(({ name, label, type }) => {
             const id = 'vacancy-' + name
@@ -196,7 +197,7 @@ export default function Vacancies() {
                     ))}
                   </select>
                 ) : name === 'description' ? (
-                  <textarea {...props} maxLength={2000} />
+                  <textarea {...props} maxLength={2000} required />
                 ) : (
                   <input {...props} type={type ?? 'text'} required />
                 )}
@@ -217,7 +218,7 @@ export default function Vacancies() {
       {vacancies.map((vacancy) => (
         <article className="card" key={vacancy.id}>
           <h3>{vacancy.title}</h3>
-          <p>{vacancy.location} · {workModes[vacancy.workMode]} · {vacancy.status}</p>
+          <p>{vacancy.location} · {workModes[vacancy.workMode]} · <StatusBadge status={vacancy.status} /></p>
           <p>Skills: {vacancy.requiredSkills}</p>
           <p>Deadline: {vacancy.applicationDeadline}</p>
           {vacancy.status === 'DRAFT' && (

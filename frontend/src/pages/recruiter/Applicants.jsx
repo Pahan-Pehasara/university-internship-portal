@@ -1,3 +1,4 @@
+import StatusBadge from '../../StatusBadge'
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { request } from '../../services/api'
@@ -37,17 +38,17 @@ export default function Applicants() {
 
   return (
     <section>
-      <h1>Review applicants</h1>
+      <h2>Review applicants</h2>
       {error && <p role="alert">{error} <button type="button" onClick={retry}>Retry</button></p>}
       {!vacancies && !error && <p role="status">Loading vacancies…</p>}
       {vacancies?.length === 0 && <p>You have no vacancies to review yet.</p>}
       {vacancies?.length > 0 && (
-        <label>
-          Your vacancy
-          <select value={vacancyId} onChange={event => setVacancyId(event.target.value)}>
+        <div className="vacancy-picker">
+          <label htmlFor="applicant-vacancy">Your vacancy</label>
+          <select id="applicant-vacancy" value={vacancyId} onChange={event => setVacancyId(event.target.value)}>
             {vacancies.map(vacancy => <option value={vacancy.id} key={vacancy.id}>{vacancy.title} (#{vacancy.id})</option>)}
           </select>
-        </label>
+        </div>
       )}
       {vacancyId && <ApplicantList key={vacancyId} vacancyId={vacancyId} sessionExpired={sessionExpired} />}
     </section>
@@ -106,14 +107,14 @@ function ApplicantList({ vacancyId, sessionExpired }) {
     <>
       {loadError && <p role="alert">{loadError} <button type="button" onClick={retry}>Retry</button></p>}
       {!applicants && !loadError && <p role="status">Loading applicants…</p>}
-      {message && <p role="status">{message}</p>}
+      {message && <p className="feedback-success" role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {applicants?.length === 0 && <p>No applicants for this vacancy yet.</p>}
       {applicants?.map(application => (
         <article className="card" key={application.id}>
           <h3>Application #{application.id}</h3>
           <p>Student #{application.studentId}</p>
-          <p>Status <strong>{application.status}</strong></p>
+          <p>Status <StatusBadge status={application.status} /></p>
           {application.createdAt && <p>Applied {new Date(application.createdAt).toLocaleString()}</p>}
           {actions[application.status]?.map(([action, label]) => (
             <button key={action} type="button" disabled={busyId !== null} onClick={() => review(application.id, action)}>

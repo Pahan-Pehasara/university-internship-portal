@@ -2,9 +2,6 @@ package com.internshipportal.placementservice.model;
 
 import jakarta.persistence.*;
 
-/**
- * Audit trail entry recording every status change on an internship application.
- */
 @Entity
 @Table(name = "application_status_history")
 public class ApplicationStatusHistory extends BaseAuditEntity {

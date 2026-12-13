@@ -19,10 +19,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Handles recruiter application review, vacancy ownership verification,
- * status transitions, and audit history recording.
- */
 @Service
 public class RecruiterReviewService {
 

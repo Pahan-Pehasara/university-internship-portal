@@ -16,7 +16,7 @@ export default function Profile() {
   const { student, sessionExpired } = useOutletContext()
   return (
     <>
-      <h1>My Profile</h1>
+      <h2>My Profile</h2>
       {student
         ? <ProfileEditor key={student.userId} student={student} sessionExpired={sessionExpired} />
         : <p>Sign in as a student to edit your profile and upload a CV.</p>}
@@ -33,7 +33,6 @@ function ProfileEditor({ student, sessionExpired }) {
   const [profileMessage, setProfileMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const [cvBusy, setCvBusy] = useState(false)
-  const [cvName, setCvName] = useState('')
   const [cvMessage, setCvMessage] = useState('')
   const [cvError, setCvError] = useState('')
 
@@ -105,7 +104,6 @@ function ProfileEditor({ student, sessionExpired }) {
     setCvBusy(true)
     try {
       const saved = await request(cvPath, { method: 'POST', body })
-      setCvName(saved.fileName)
       setCvMessage(`CV uploaded: ${saved.fileName}.`)
       cvForm.reset()
     } catch (reason) {
@@ -125,7 +123,7 @@ function ProfileEditor({ student, sessionExpired }) {
       const url = URL.createObjectURL(await response.blob())
       const download = document.createElement('a')
       download.href = url
-      download.download = cvName || 'cv.pdf'
+      download.download = downloadFileName(response)
       download.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (reason) {
@@ -144,10 +142,10 @@ function ProfileEditor({ student, sessionExpired }) {
           {loadError} <button type="button" onClick={() => { setLoadError(''); setRefresh(value => value + 1) }}>Retry</button>
         </p>
       )}
-      {profileMessage && <p role="status">{profileMessage}</p>}
+      {profileMessage && <p className="feedback-success" role="status">{profileMessage}</p>}
       {profileError && <p role="alert">{profileError}</p>}
       {form && (
-        <form onSubmit={saveProfile}>
+        <form className="form-card" onSubmit={saveProfile}>
           <fieldset disabled={saving}>
             {fields.map(({ name, label, type = 'text', maxLength }) => {
               const id = `student-profile-${name}`
@@ -170,13 +168,26 @@ function ProfileEditor({ student, sessionExpired }) {
       )}
 
       <h2>CV</h2>
-      {cvMessage && <p role="status">{cvMessage}</p>}
+      {cvMessage && <p className="feedback-success" role="status">{cvMessage}</p>}
       {cvError && <p role="alert">{cvError}</p>}
-      <form onSubmit={uploadCv}>
+      <form className="form-card" onSubmit={uploadCv}>
         <label>CV (PDF, up to 2 MB) <input name="file" type="file" accept=".pdf,application/pdf" required disabled={cvBusy} /></label>
         <button type="submit" disabled={cvBusy}>Upload CV</button>
       </form>
       <button type="button" onClick={downloadCv} disabled={cvBusy}>Download my CV</button>
     </>
   )
+}
+
+function downloadFileName(response) {
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1]
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded)
+    } catch {
+      return 'cv.pdf'
+    }
+  }
+  return /filename="([^"]+)"/i.exec(disposition)?.[1] ?? 'cv.pdf'
 }

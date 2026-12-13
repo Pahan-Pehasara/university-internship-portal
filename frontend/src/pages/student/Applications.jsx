@@ -1,3 +1,4 @@
+import StatusBadge from '../../StatusBadge'
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { request } from '../../services/api'
@@ -7,7 +8,7 @@ export default function Applications({ offersOnly = false }) {
   const title = offersOnly ? 'My Offers' : 'My Applications'
   return (
     <>
-      <h1>{title}</h1>
+      <h2>{title}</h2>
       {student
         ? <ApplicationList key={`${student.userId}-${offersOnly}`} offersOnly={offersOnly} sessionExpired={sessionExpired} />
         : <p>Sign in as a student to view {offersOnly ? 'offers' : 'applications'}.</p>}
@@ -72,7 +73,7 @@ function ApplicationList({ offersOnly, sessionExpired }) {
   return (
     <>
       {loadError && <p role="alert">{loadError} <button type="button" onClick={retry}>Retry</button></p>}
-      {message && <p role="status">{message}</p>}
+      {message && <p className="feedback-success" role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {!applications && !loadError && <p role="status">Loading applications…</p>}
       {visible?.length === 0 && <p>{offersOnly ? 'No pending offers.' : 'You have not applied for any vacancies yet.'}</p>}
@@ -80,7 +81,7 @@ function ApplicationList({ offersOnly, sessionExpired }) {
         <article className="card" key={application.id}>
           <h3>Application #{application.id}</h3>
           <p>Vacancy #{application.vacancyId}</p>
-          <p>Status <strong>{application.status}</strong></p>
+          <p>Status <StatusBadge status={application.status} /></p>
           {application.createdAt && <p>Applied {new Date(application.createdAt).toLocaleString()}</p>}
           {offersOnly && (
             <div>

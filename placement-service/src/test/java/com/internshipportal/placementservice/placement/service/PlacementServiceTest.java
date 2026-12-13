@@ -64,7 +64,6 @@ class PlacementServiceTest {
         return TestData.application(id, studentId, status.name(), NOW.minus(Duration.ofDays(1)));
     }
 
-    // ---------- student responds to an offer ----------
 
     @Test
     void studentAcceptsOwnOffer() {
@@ -106,7 +105,6 @@ class PlacementServiceTest {
         verify(applications, never()).save(any());
     }
 
-    // ---------- coordinator confirms ----------
 
     @Test
     void coordinatorConfirmsAcceptedOffer() {
@@ -140,7 +138,6 @@ class PlacementServiceTest {
         assertThrows(NotFoundException.class, () -> service.confirm(404L, 9L));
     }
 
-    // ---------- coordinator lists ----------
 
     @Test
     void acceptedOffersAreListed() {

@@ -28,3 +28,21 @@ Open the URL printed by Vite. The local Java services expose `/actuator/health`.
 Vite proxies those API requests to the local services. The browser passes Identity's cookie on same-origin requests. Use the service response for saved changes, show failures beside the action or field, and put sign-in back on screen when the session expires.
 
 Run `npm run lint` and `npm run build` from `frontend` before opening a PR.
+
+## Deployment
+
+Build the frontend with `npm ci` and `npm run build`, then serve `frontend/dist` from the HTTPS ingress. Route API requests before applying the SPA fallback. The Vite proxy is for local development.
+
+| Path prefix | Private upstream |
+| --- | --- |
+| `/api/auth`, `/api/students` | Identity (8081) |
+| `/api/vacancies` | Listings (8082) |
+| `/api/applications`, `/api/recruiter`, `/api/placements` | Placement (8083) |
+
+Return `index.html` for frontend navigation paths such as `/student/profile`, `/recruiter/applicants`, and `/coordinator`. Leave API errors and missing asset responses as HTTP errors. Keep `/api/internal/students` and service health endpoints on the private network. Preserve `Cookie` and `Set-Cookie` at the ingress, and set `PORTAL_SESSION_COOKIE_SECURE=true` for an HTTPS demo. Check each service's `/actuator/health` privately.
+
+For a restricted single-instance demo, run Identity with the `local-auth` profile and inject `PORTAL_DEMO_PASSWORD` and `PORTAL_LISTINGS_API_KEY` from the secret store. Inject the same API key into Listings. Set `IDENTITY_SERVICE_URL` in Listings and Placement, and `LISTINGS_SERVICE_URL` in Placement, to private service URLs. Identity binds to loopback by default. Use `PORTAL_IDENTITY_BIND_ADDRESS` for a private container listener when needed.
+
+Mount durable storage and set `PORTAL_IDENTITY_DB_URL`, `LISTINGS_DB_URL`, and `PLACEMENT_DB_URL` to separate file-backed H2 databases on that storage. Set `PORTAL_CV_STORAGE_DIR` to a durable directory. Local-auth sessions and recruiter approval state are held in memory and reset on Identity restart. Published vacancies, application and placement records, profiles, and CVs use the configured stores.
+
+A public instance requires a production account and session provider implementing the existing Identity contract, durable account and approval storage, and a database configuration suitable for the target. The repository contains no public authentication provider or configured hosting target.

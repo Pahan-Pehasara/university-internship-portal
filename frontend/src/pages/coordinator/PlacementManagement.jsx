@@ -126,16 +126,16 @@ export default function PlacementManagement({ onSessionExpired }) {
 
   return (
     <section className="placement-management">
-      <h1>Placement Management</h1>
+      <h2>Placement Management</h2>
 
       {message && (
-        <p className="placement-success" role="status">
+        <p className="feedback-success" role="status">
           {message}
         </p>
       )}
 
       {confirmationError && (
-        <p className="placement-error" role="alert">
+        <p role="alert">
           {confirmationError}
         </p>
       )}

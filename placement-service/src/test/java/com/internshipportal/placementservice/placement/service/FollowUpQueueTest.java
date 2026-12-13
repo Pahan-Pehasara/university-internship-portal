@@ -75,7 +75,6 @@ class FollowUpQueueTest {
         when(applications.findByStudentIdIn(any())).thenReturn(List.of(list));
     }
 
-    // ---------- reason 1: never applied ----------
 
     @Test
     void studentWithNoApplicationsIsFlaggedNeverApplied() {
@@ -90,7 +89,6 @@ class FollowUpQueueTest {
         assertNull(queue.get(0).daysUnchanged());
     }
 
-    // ---------- reason 2: unchanged for 7 days ----------
 
     @ParameterizedTest
     @EnumSource(value = ApplicationStatus.class, names = {"SUBMITTED", "SHORTLISTED"})
@@ -105,7 +103,6 @@ class FollowUpQueueTest {
         assertEquals(10L, queue.get(0).daysUnchanged());
     }
 
-    // ---------- the seven-day boundary ----------
 
     @ParameterizedTest
     @CsvSource({"PT167H59M,false", "PT168H,true", "P8D,true"}) // 6d 23h 59m, exactly 7d, 8d
@@ -124,7 +121,6 @@ class FollowUpQueueTest {
         assertTrue(service.followUp(COOKIE).isEmpty());
     }
 
-    // ---------- exclusions ----------
 
     @ParameterizedTest
     @EnumSource(value = ApplicationStatus.class, names = {"OFFERED", "ACCEPTED", "CONFIRMED"})
@@ -146,7 +142,6 @@ class FollowUpQueueTest {
         assertTrue(service.followUp(COOKIE).isEmpty());
     }
 
-    // ---------- other behaviour ----------
 
     @Test
     void oldestStaleApplicationIsReported() {
