@@ -32,7 +32,6 @@ public class PlacementController {
         this.currentUser = currentUser;
     }
 
-    /** Student accepts or declines their own offer. */
     @PatchMapping("/offers/{applicationId}/response")
     public ApplicationResponse respond(@PathVariable Long applicationId,
                                        @Valid @RequestBody OfferResponseRequest request) {
@@ -41,28 +40,24 @@ public class PlacementController {
                 service.respond(applicationId, currentUser.id(), request.decision()));
     }
 
-    /** Coordinator confirms an accepted offer. */
     @PostMapping("/{applicationId}/confirm")
     public Placement confirm(@PathVariable Long applicationId) {
         currentUser.requireRole(COORDINATOR);
         return service.confirm(applicationId, currentUser.id());
     }
 
-    /** Coordinator screen: accepted offers waiting for confirmation. */
     @GetMapping("/accepted")
     public List<ApplicationResponse> accepted() {
         currentUser.requireRole(COORDINATOR);
         return service.acceptedOffers().stream().map(ApplicationResponse::from).toList();
     }
 
-    /** Coordinator screen: confirmed placements. */
     @GetMapping("/confirmed")
     public List<Placement> confirmed() {
         currentUser.requireRole(COORDINATOR);
         return service.confirmedPlacements();
     }
 
-    /** Coordinator screen: students who need a follow-up, each with a reason. */
     @GetMapping("/follow-up")
     public List<FollowUpItem> followUp() {
         currentUser.requireRole(COORDINATOR);

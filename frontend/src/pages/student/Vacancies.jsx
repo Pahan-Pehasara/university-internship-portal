@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { request } from '../../services/api'
+import { formatDeadline, workModes } from '../../vacancyPresentation'
 
 export default function Vacancies() {
   const { student, sessionExpired } = useOutletContext()
@@ -15,6 +16,7 @@ function VacancySearch({ student, sessionExpired }) {
   const [applicationError, setApplicationError] = useState('')
   const [applyingId, setApplyingId] = useState(null)
   const [response, setResponse] = useState(null)
+  const [refresh, setRefresh] = useState(0)
 
   const params = new URLSearchParams()
   if (skill.trim()) params.set('skill', skill.trim())
@@ -22,7 +24,6 @@ function VacancySearch({ student, sessionExpired }) {
   if (mode) params.set('workMode', mode)
   const query = params.toString()
 
-  // null means the latest request has not finished yet
   const loading = response === null
 
   function changeFilter(setValue, value) {
@@ -33,19 +34,16 @@ function VacancySearch({ student, sessionExpired }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch(`/api/vacancies/search?${query}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
+    request(`/api/vacancies/search?${query}`, { signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) setResponse({ data, error: '' })
       })
-      .then((data) => setResponse({ data, error: '' }))
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setResponse({ data: [], error: `Could not load vacancies (${err.message})` })
+      .catch(error => {
+        if (!controller.signal.aborted) setResponse({ data: [], error: error.message })
       })
 
     return () => controller.abort()
-  }, [skill, location, mode, query])
+  }, [skill, location, mode, query, refresh])
 
   async function handleApply(vacancy) {
     if (!student || applyingId !== null) return
@@ -68,40 +66,65 @@ function VacancySearch({ student, sessionExpired }) {
     }
   }
 
+  function clearFilters() {
+    setSkill('')
+    setLocation('')
+    setMode('')
+    setResponse(null)
+  }
+
   return (
-    <>
-      <h1>Vacancies</h1>
-      {!student && <p>Sign in as a student to apply.</p>}
-      {message && <p className="message" role="status">{message}</p>}
-      {applicationError && <p className="message" role="alert">{applicationError}</p>}
-
-      <div className="filters">
-        <input placeholder="Skill" value={skill} onChange={(e) => changeFilter(setSkill, e.target.value)} />
-        <input placeholder="Location" value={location} onChange={(e) => changeFilter(setLocation, e.target.value)} />
-        <select value={mode} onChange={(e) => changeFilter(setMode, e.target.value)}>
-          <option value="">All work modes</option>
-          <option value="REMOTE">Remote</option>
-          <option value="HYBRID">Hybrid</option>
-          <option value="ONSITE">Onsite</option>
-        </select>
-      </div>
-
-      {loading && <p>Loading...</p>}
-      {!loading && response.error && <p className="message">{response.error}</p>}
-      {!loading && !response.error && response.data.length === 0 && <p>No matching vacancies.</p>}
-
-      {!loading && response.data.map((v) => (
-        <div className="card" key={v.id}>
-          <h3>{v.title}</h3>
-          <p>Company #{v.ownerId} | {v.location} | {v.workMode}</p>
-          <p>{v.description}</p>
-          <p>Skills: {v.requiredSkills}</p>
-          <p>Deadline: {v.applicationDeadline}</p>
-          <button type="button" disabled={!student || applyingId !== null} onClick={() => handleApply(v)}>
-            {applyingId === v.id ? 'Submitting…' : 'Apply'}
-          </button>
+    <section className="section-stack" aria-label="Vacancy search">
+      <div className="panel vacancy-toolbar">
+        <div className="section-heading">
+          <h2>Find an internship</h2>
+          {!loading && !response.error && (
+            <span className="count" role="status">{response.data.length} {response.data.length === 1 ? 'result' : 'results'}</span>
+          )}
         </div>
-      ))}
-    </>
+        <div className="filters">
+          <label>Skill<input placeholder="e.g. Java" value={skill} onChange={e => changeFilter(setSkill, e.target.value)} /></label>
+          <label>Location<input placeholder="e.g. Colombo" value={location} onChange={e => changeFilter(setLocation, e.target.value)} /></label>
+          <div>
+            <label htmlFor="vacancy-work-mode">Work mode</label>
+            <select id="vacancy-work-mode" value={mode} onChange={e => changeFilter(setMode, e.target.value)}>
+              <option value="">All work modes</option>
+              {Object.entries(workModes).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
+            </select>
+          </div>
+          <button type="button" className="secondary" onClick={clearFilters} disabled={!skill && !location && !mode}>Clear filters</button>
+        </div>
+      </div>
+      {!student && <p className="meta">Sign in as a student to apply.</p>}
+      {message && <p className="feedback-success" role="status">{message}</p>}
+      {applicationError && <p role="alert">{applicationError}</p>}
+
+      {loading && <p className="empty-state" role="status">Loading vacancies…</p>}
+      {!loading && response.error && <p role="alert">{response.error}{' '}
+        <button type="button" className="secondary" onClick={() => { setResponse(null); setRefresh(value => value + 1) }}>Retry</button>
+      </p>}
+      {!loading && !response.error && response.data.length === 0 && <p className="empty-state">No matching vacancies.</p>}
+
+      {response?.data.length > 0 && (
+        <div className="card-grid">
+          {response.data.map(vacancy => (
+            <article className="card vacancy-card" key={vacancy.id}>
+              <div className="card-heading"><h3>{vacancy.title}</h3><span className="count">{workModes[vacancy.workMode] ?? vacancy.workMode}</span></div>
+              <p className="meta">Company #{vacancy.ownerId} · {vacancy.location}</p>
+              <div className="section-stack">
+                <p className="vacancy-description">{vacancy.description}</p>
+                <p className="meta"><strong>Skills</strong> {vacancy.requiredSkills}</p>
+              </div>
+              <div className="card-footer">
+                <p className="meta">Deadline <time dateTime={vacancy.applicationDeadline}>{formatDeadline(vacancy.applicationDeadline)}</time></p>
+                <button type="button" disabled={!student || applyingId !== null} onClick={() => handleApply(vacancy)}>
+                  {applyingId === vacancy.id ? 'Submitting…' : 'Apply'}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }

@@ -19,8 +19,8 @@ export default function FollowUpQueue({
   onRefresh
 }) {
   return (
-    <section className="placement-section">
-      <h2>Follow-up Queue</h2>
+    <section id="follow-up" className="panel queue-card">
+      <div className="section-heading"><h2>Follow-up Queue</h2>{!loading && !error && <span className="count">{students.length} to follow up</span>}</div>
 
       <p>
         Review students who require coordinator follow-up.
@@ -32,13 +32,12 @@ export default function FollowUpQueue({
 
       {error && (
         <div>
-          <p className="placement-error" role="alert">
+          <p role="alert">
             {error}
           </p>
 
           <button
             type="button"
-            className="placement-button"
             onClick={onRefresh}
             disabled={loading}
           >
@@ -49,11 +48,6 @@ export default function FollowUpQueue({
 
       {!loading && !error && (
         <>
-          <div className="placement-summary-card">
-            <p>Students Requiring Follow-up</p>
-            <h3>{students.length}</h3>
-          </div>
-
           {students.length === 0 && (
             <p className="placement-empty">
               No students require follow-up at the moment.
@@ -62,10 +56,10 @@ export default function FollowUpQueue({
 
           {students.map(student => (
             <div
-              className="placement-card"
+              className="card"
               key={`${student.studentId}-${student.reason}`}
             >
-              <h3>{student.fullName}</h3>
+              <h4>{student.fullName}</h4>
 
               <p>Student ID: {student.studentId}</p>
 
@@ -82,7 +76,7 @@ export default function FollowUpQueue({
                 </p>
               )}
 
-              <span className="follow-up-status">
+              <span className="status-badge warning">
                 Follow-up Required
               </span>
             </div>

@@ -126,42 +126,40 @@ export default function PlacementManagement({ onSessionExpired }) {
 
   return (
     <section className="placement-management">
-      <h1>Placement Management</h1>
-
       {message && (
-        <p className="placement-success" role="status">
+        <p className="feedback-success" role="status">
           {message}
         </p>
       )}
 
       {confirmationError && (
-        <p className="placement-error" role="alert">
+        <p role="alert">
           {confirmationError}
         </p>
       )}
 
-      <AcceptedOffers
-        offers={offers}
-        loading={loading}
-        error={offersError}
-        confirmingId={confirmingId}
-        onConfirm={handleConfirm}
-        onRefresh={handleRefresh}
-      />
-
-      <ConfirmedPlacements
-        placements={placements}
-        loading={loading}
-        error={placementsError}
-        onRefresh={handleRefresh}
-      />
-
-      <FollowUpQueue
-        students={students}
-        loading={loading}
-        error={followUpError}
-        onRefresh={handleRefresh}
-      />
+      <div className="coordinator-grid">
+        <AcceptedOffers
+          offers={offers}
+          loading={loading}
+          error={offersError}
+          confirmingId={confirmingId}
+          onConfirm={handleConfirm}
+          onRefresh={handleRefresh}
+        />
+        <FollowUpQueue
+          students={students}
+          loading={loading}
+          error={followUpError}
+          onRefresh={handleRefresh}
+        />
+        <ConfirmedPlacements
+          placements={placements}
+          loading={loading}
+          error={placementsError}
+          onRefresh={handleRefresh}
+        />
+      </div>
     </section>
   )
 }

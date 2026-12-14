@@ -40,7 +40,6 @@ public class VacancyManagementController {
         this.identitySessionClient = identitySessionClient;
     }
 
-    // Verify logged-in user is a recruiter
     private Long getRecruiterId(String sessionId) {
 
         IdentitySessionClient.AuthenticatedUser user =
@@ -78,7 +77,6 @@ public class VacancyManagementController {
 
     public record VacancyValidationError(String message, Map<String, String> fieldErrors) {}
 
-    // Create vacancy
     @PostMapping
     public ResponseEntity<Vacancy> createVacancy(
 
@@ -100,7 +98,6 @@ public class VacancyManagementController {
                 .body(vacancy);
     }
 
-    // Update vacancy
     @PutMapping("/{vacancyId}")
     public ResponseEntity<Vacancy> updateVacancy(
 
@@ -123,7 +120,6 @@ public class VacancyManagementController {
                         request));
     }
 
-    // Publish vacancy
     @PostMapping("/{vacancyId}/publish")
     public ResponseEntity<Vacancy> publishVacancy(
 
@@ -142,7 +138,6 @@ public class VacancyManagementController {
                         vacancyId));
     }
 
-    // Close vacancy
     @PostMapping("/{vacancyId}/close")
     public ResponseEntity<Vacancy> closeVacancy(
 

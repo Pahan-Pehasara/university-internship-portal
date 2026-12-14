@@ -60,7 +60,6 @@ class PlacementControllerTest {
                 .thenReturn(new AuthUser(userId, "user" + userId + "@uni.test", role));
     }
 
-    // ---------- student responds to an offer ----------
 
     @Test
     void studentAcceptsOwnOffer() throws Exception {
@@ -110,7 +109,6 @@ class PlacementControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // ---------- coordinator confirms ----------
 
     @Test
     void coordinatorCanConfirm() throws Exception {
@@ -144,7 +142,6 @@ class PlacementControllerTest {
                 .andExpect(jsonPath("$.message").value("Only an ACCEPTED offer can be confirmed"));
     }
 
-    // ---------- coordinator lists ----------
 
     @Test
     void coordinatorSeesAcceptedOffers() throws Exception {
@@ -168,7 +165,6 @@ class PlacementControllerTest {
                 .andExpect(jsonPath("$[0].studentId").value(5));
     }
 
-    // ---------- follow-up queue ----------
 
     @Test
     void coordinatorSeesFollowUpQueueWithReasons() throws Exception {
@@ -202,7 +198,6 @@ class PlacementControllerTest {
                 .andExpect(status().isServiceUnavailable());
     }
 
-    // ---------- not signed in ----------
 
     @Test
     void missingSessionCookieIsUnauthorized() throws Exception {

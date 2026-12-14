@@ -40,7 +40,6 @@ public class VacancyManagementService {
         return vacancyRepository.findAllByOwnerIdOrderByIdDesc(recruiterId);
     }
 
-    // Create a new vacancy
     public Vacancy createVacancy(
             Long recruiterId,
             CreateVacancyRequest request) {
@@ -57,13 +56,11 @@ public class VacancyManagementService {
         vacancy.setWorkMode(request.workMode());
         vacancy.setApplicationDeadline(request.applicationDeadline());
 
-        // New vacancies are created as DRAFT
         vacancy.setStatus(VacancyStatus.DRAFT);
 
         return vacancyRepository.save(vacancy);
     }
 
-    // Update an existing vacancy
     public Vacancy updateVacancy(
             Long recruiterId,
             Long vacancyId,
@@ -89,7 +86,6 @@ public class VacancyManagementService {
         return vacancyRepository.save(vacancy);
     }
 
-    // Publish a vacancy
     public Vacancy publishVacancy(
             Long recruiterId,
             Long vacancyId) {
@@ -108,7 +104,6 @@ public class VacancyManagementService {
                     "Application deadline must be in the future");
         }
 
-        // Verify recruiter approval through Identity Service
         if (!identityApprovalClient.isRecruiterApproved(recruiterId)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
@@ -120,7 +115,6 @@ public class VacancyManagementService {
         return vacancyRepository.save(vacancy);
     }
 
-    // Close a published vacancy
     public Vacancy closeVacancy(
             Long recruiterId,
             Long vacancyId) {
@@ -138,7 +132,6 @@ public class VacancyManagementService {
         return vacancyRepository.save(vacancy);
     }
 
-    // Find vacancy and verify ownership
     private Vacancy getOwnedVacancy(
             Long recruiterId,
             Long vacancyId) {
@@ -148,7 +141,6 @@ public class VacancyManagementService {
                         "Vacancy not found or you do not own this vacancy"));
     }
 
-    // Validate application deadline
     private void validateDeadline(LocalDate deadline) {
 
         if (deadline == null || deadline.isBefore(LocalDate.now())) {
@@ -158,7 +150,6 @@ public class VacancyManagementService {
         }
     }
 
-    // Request DTO for creating a vacancy
     public record CreateVacancyRequest(
 
             @NotBlank(message = "Title is required")
@@ -185,7 +176,6 @@ public class VacancyManagementService {
 
     ) {}
 
-    // Request DTO for updating a vacancy
     public record UpdateVacancyRequest(
 
             @NotBlank(message = "Title is required")

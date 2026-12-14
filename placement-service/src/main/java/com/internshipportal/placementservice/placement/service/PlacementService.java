@@ -40,11 +40,9 @@ import static com.internshipportal.placementservice.model.ApplicationStatus.SUBM
 @Service
 public class PlacementService {
 
-    // A student holding any of these is already being looked after, so they are excluded.
     private static final Set<ApplicationStatus> EXCLUDING_STATUSES =
             EnumSet.of(OFFERED, ACCEPTED, CONFIRMED);
 
-    // Only these statuses can make a student "stale".
     private static final Set<ApplicationStatus> STALE_CANDIDATE_STATUSES =
             EnumSet.of(SUBMITTED, SHORTLISTED);
 
@@ -68,7 +66,6 @@ public class PlacementService {
         this.clock = clock;
     }
 
-    /** A student accepts or declines their own offer. */
     @Transactional
     public InternshipApplication respond(Long applicationId, Long studentId, OfferDecision decision) {
         InternshipApplication application = find(applicationId);
@@ -85,7 +82,6 @@ public class PlacementService {
         return transition(application, OFFERED, newStatus, studentId, clock.instant());
     }
 
-    /** A coordinator confirms an accepted offer and records the placement. */
     @Transactional
     public Placement confirm(Long applicationId, Long coordinatorId) {
         InternshipApplication application = find(applicationId);
@@ -151,7 +147,6 @@ public class PlacementService {
                 continue;
             }
 
-            // If several applications are stale, report the oldest one.
             studentApplications.stream()
                     .filter(a -> STALE_CANDIDATE_STATUSES.contains(statusOf(a)))
                     .filter(a -> !lastChange(a).isAfter(cutoff))
@@ -180,7 +175,6 @@ public class PlacementService {
                 .orElseThrow(() -> new NotFoundException("Application " + id + " not found"));
     }
 
-    // T05 stores the status as text, so convert it to our enum (null if unknown).
     private static ApplicationStatus statusOf(InternshipApplication application) {
         String status = application.getStatus();
         if (status == null) {
@@ -200,7 +194,6 @@ public class PlacementService {
                 : application.getCreatedAt();
     }
 
-    // T05 stores the student id as text; a placement keeps it as a number.
     private static Long numericId(String studentId) {
         try {
             return Long.parseLong(studentId.trim());

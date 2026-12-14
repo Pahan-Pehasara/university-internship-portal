@@ -3,7 +3,13 @@ export async function request(path, { raw = false, ...options } = {}) {
   if (typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const response = await fetch(path, { ...options, headers, credentials: 'same-origin' })
+  let response
+  try {
+    response = await fetch(path, { ...options, headers, credentials: 'same-origin' })
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    throw new Error('Could not reach the portal. Check your connection and try again.')
+  }
   if (response.ok && raw) return response
   if (response.status === 204) return null
 
@@ -12,7 +18,10 @@ export async function request(path, { raw = false, ...options } = {}) {
     : null
 
   if (!response.ok) {
-    const error = new Error(data?.message || data?.detail || data?.error || `Request failed (${response.status})`)
+    const fallback = response.status >= 500
+      ? 'This service is temporarily unavailable. Try again shortly.'
+      : `Request failed (${response.status})`
+    const error = new Error(data?.message || data?.detail || data?.error || fallback)
     error.status = response.status
     error.fields = data?.fieldErrors ?? {}
     throw error
